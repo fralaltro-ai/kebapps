@@ -25,7 +25,7 @@ export default function HomePage() {
   const siteUrl = getSiteUrl();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-6 space-y-6 animate-in fade-in duration-500 font-quicksand">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-6 pb-4 sm:pb-6 space-y-4 sm:space-y-6 animate-in fade-in duration-500 font-quicksand">
       <JsonLd data={buildWebsiteJsonLd(siteUrl)} />
       <JsonLd data={buildSoftwareApplicationJsonLd(siteUrl)} />
 

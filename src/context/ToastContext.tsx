@@ -36,30 +36,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast, success, error }}>
       {children}
-      <div 
-        className="fixed z-[200] flex flex-col gap-3 w-full max-w-[92%] sm:max-w-sm px-4 pointer-events-none 
-        left-1/2 -translate-x-1/2 
-        sm:bottom-8 sm:top-auto sm:right-8 sm:left-auto sm:translate-x-0"
-        style={{ bottom: "calc(5rem + var(--safe-b, 0px))" }}
+      <div
+        className="fixed z-[200] flex flex-col gap-2.5 w-full max-w-[calc(100vw-1.5rem)] sm:max-w-sm pointer-events-none left-1/2 -translate-x-1/2 bottom-[calc(var(--dock-space)+0.25rem)] sm:bottom-8 sm:top-auto sm:right-8 sm:left-auto sm:translate-x-0"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             className={`
-              p-4 rounded-2xl shadow-dropdown border pointer-events-auto bg-white
+              p-3.5 sm:p-4 rounded-2xl shadow-dropdown border pointer-events-auto bg-card text-foreground
               animate-in fade-in slide-in-from-bottom-8 duration-300 ease-out
-              ${t.type === "success" ? "border-emerald-200 text-stone-900" : ""}
-              ${t.type === "error" ? "border-red-200 text-stone-900" : ""}
-              ${t.type === "info" ? "border-gray-200 text-stone-900" : ""}
-              ${t.type === "warning" ? "border-amber-200 text-stone-900" : ""}
+              ${t.type === "success" ? "border-emerald-500/35" : ""}
+              ${t.type === "error" ? "border-destructive/40" : ""}
+              ${t.type === "info" ? "border-border" : ""}
+              ${t.type === "warning" ? "border-amber-500/35" : ""}
             `}
           >
             <div className="flex items-center gap-3">
               <div className={`flex-shrink-0 flex items-center justify-center size-8 rounded-xl border
-                ${t.type === "success" ? "bg-emerald-50 text-emerald-600 border-emerald-100" : ""}
-                ${t.type === "error" ? "bg-red-50 text-red-600 border-red-100" : ""}
-                ${t.type === "info" ? "bg-gray-50 text-gray-500 border-gray-100" : ""}
-                ${t.type === "warning" ? "bg-amber-50 text-amber-600 border-amber-100" : ""}
+                ${t.type === "success" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25" : ""}
+                ${t.type === "error" ? "bg-destructive/15 text-destructive border-destructive/25" : ""}
+                ${t.type === "info" ? "bg-muted text-muted-foreground border-border" : ""}
+                ${t.type === "warning" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25" : ""}
               `}>
                 {t.type === "success" && <CheckCircle className="size-4" />}
                 {t.type === "error" && <XCircle className="size-4" />}

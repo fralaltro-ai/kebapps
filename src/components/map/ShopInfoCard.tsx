@@ -223,7 +223,7 @@ export default function ShopInfoCard({
         className="w-full max-w-[360px] drop-shadow-lg cursor-auto pointer-events-auto animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-4 w-full bg-card rounded-3xl border border-border shadow-dropdown font-quicksand relative text-card-foreground max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain app-scroll">
+        <div className="p-3.5 sm:p-4 w-full bg-card rounded-3xl border border-border shadow-dropdown font-quicksand relative text-card-foreground max-h-[min(85dvh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain app-scroll">
           <button
             type="button"
             onClick={(e) => {
@@ -231,7 +231,7 @@ export default function ShopInfoCard({
               e.stopPropagation();
               onClose();
             }}
-            className="absolute top-3 right-3 size-7 bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full flex items-center justify-center transition-colors flat-press z-30"
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 size-11 sm:size-8 bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full flex items-center justify-center transition-colors flat-press z-30"
             aria-label="Chiudi dettagli negozio"
           >
             <CloseIcon className="size-4" />
@@ -239,7 +239,7 @@ export default function ShopInfoCard({
 
           {/* Header locale */}
           <div className="flex flex-col gap-1 mb-3">
-            <div className="flex items-center gap-1.5 pr-8 flex-wrap">
+            <div className="flex items-center gap-1.5 pr-11 sm:pr-8 flex-wrap">
               {existingReview ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                   <Check className="size-3" /> Visitato
@@ -330,11 +330,11 @@ export default function ShopInfoCard({
                     e.stopPropagation();
                     void onDeleteReview(shop.place_id);
                   }}
-                  className="size-8 rounded-xl bg-card/80 hover:bg-destructive/15 border border-border hover:border-destructive/30 text-muted-foreground hover:text-destructive flex items-center justify-center shrink-0 transition-colors flat-press"
+                  className="size-11 sm:size-8 rounded-xl bg-card/80 hover:bg-destructive/15 border border-border hover:border-destructive/30 text-muted-foreground hover:text-destructive flex items-center justify-center shrink-0 transition-colors flat-press"
                   aria-label="Rimuovi dal diario"
                   title="Rimuovi dal diario"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-4 sm:size-3.5" />
                 </button>
               )}
             </div>
@@ -353,7 +353,7 @@ export default function ShopInfoCard({
                     e.stopPropagation();
                     setIsEditingDiary(false);
                   }}
-                  className="text-[11px] font-bold text-muted-foreground hover:text-foreground"
+                  className="min-h-[44px] sm:min-h-0 px-2 -my-2 text-[11px] font-bold text-muted-foreground hover:text-foreground inline-flex items-center"
                 >
                   Annulla
                 </button>
@@ -375,14 +375,14 @@ export default function ShopInfoCard({
                   onChange={(e) => setShopLabelInput(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   placeholder="Inserisci il nome del locale..."
-                  className="w-full rounded-xl bg-card border border-border px-2.5 py-1.5 text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
               {QUICK_SCORE_DIMENSIONS.map((dim) => (
-                <div key={dim.key} className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-foreground">{dim.label}</span>
-                  <div className="flex items-center gap-1">
+                <div key={dim.key} className="space-y-1">
+                  <span className="text-xs font-bold text-foreground block">{dim.label}</span>
+                  <div className="grid grid-cols-5 gap-1">
                     {[1, 2, 3, 4, 5].map((val) => (
                       <button
                         key={val}
@@ -391,7 +391,7 @@ export default function ShopInfoCard({
                           e.stopPropagation();
                           setScores((prev) => ({ ...prev, [dim.key]: val }));
                         }}
-                        className={`size-6 rounded-lg text-[11px] font-black transition-all flat-press border ${
+                        className={`min-h-[44px] sm:h-8 rounded-lg text-xs sm:text-[11px] font-black transition-all flat-press border flex items-center justify-center ${
                           scores[dim.key] === val
                             ? "bg-primary text-primary-foreground border-primary shadow-flat"
                             : "bg-card text-muted-foreground border-border hover:border-primary/40"
@@ -405,16 +405,16 @@ export default function ShopInfoCard({
                 </div>
               ))}
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-muted-foreground">Location</span>
-                <div className="flex items-center gap-1">
+              <div className="space-y-1">
+                <span className="text-xs font-bold text-muted-foreground block">Location</span>
+                <div className="grid grid-cols-6 gap-1">
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       setScoreLocation(null);
                     }}
-                    className={`px-1.5 h-6 rounded-lg text-[10px] font-black border flat-press ${
+                    className={`min-h-[44px] sm:h-8 rounded-lg text-[10px] font-black border flat-press flex items-center justify-center ${
                       scoreLocation === null
                         ? "bg-primary/15 text-primary border-primary/40"
                         : "bg-card text-muted-foreground border-border"
@@ -430,7 +430,7 @@ export default function ShopInfoCard({
                         e.stopPropagation();
                         setScoreLocation(val);
                       }}
-                      className={`size-6 rounded-lg text-[11px] font-black transition-all flat-press border ${
+                      className={`min-h-[44px] sm:h-8 rounded-lg text-xs sm:text-[11px] font-black transition-all flat-press border flex items-center justify-center ${
                         scoreLocation === val
                           ? "bg-primary text-primary-foreground border-primary shadow-flat"
                           : "bg-card text-muted-foreground border-border hover:border-primary/40"
@@ -450,13 +450,13 @@ export default function ShopInfoCard({
                 rows={2}
                 placeholder="Nota personale (opzionale)..."
                 onClick={(e) => e.stopPropagation()}
-                className="w-full rounded-xl bg-card border border-border px-2.5 py-1.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
+                className="w-full rounded-xl bg-card border border-border px-2.5 py-2 text-sm sm:text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
               />
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider bg-primary text-primary-foreground shadow-flat flat-press flex items-center justify-center gap-1.5"
+                className="w-full min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider bg-primary text-primary-foreground shadow-flat flat-press flex items-center justify-center gap-1.5"
               >
                 <Check className="size-3.5" />
                 {isSubmitting ? "Salvataggio..." : "Salva nel Diario"}
@@ -469,7 +469,7 @@ export default function ShopInfoCard({
                 e.stopPropagation();
                 setIsEditingDiary(true);
               }}
-              className="w-full py-3 px-3 rounded-2xl text-xs font-black uppercase tracking-wide transition-all mb-2.5 flex items-center justify-center gap-2 flat-press leading-tight text-center bg-primary text-primary-foreground shadow-flat"
+              className="w-full min-h-[44px] py-2.5 px-3 rounded-2xl text-xs font-black uppercase tracking-wide transition-all mb-2 flex items-center justify-center gap-2 flat-press leading-tight text-center bg-primary text-primary-foreground shadow-flat"
             >
               <Star className="size-4 shrink-0" />
               {existingReview ? "Modifica nel Diario" : "Segna Visitato / Recensisci"}
@@ -497,19 +497,19 @@ export default function ShopInfoCard({
                 value={wishlistLabelInput}
                 onChange={(e) => setWishlistLabelInput(e.target.value)}
                 placeholder="Es. Sultan Kebap..."
-                className="w-full rounded-xl bg-card border border-border px-2.5 py-1.5 text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider flat-press"
+                  className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider flat-press"
                 >
                   Salva in Wishlist
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditingWishlistLabel(false)}
-                  className="py-2 px-3 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground"
+                  className="min-h-[44px] py-2 px-3 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground"
                 >
                   Annulla
                 </button>
@@ -517,11 +517,11 @@ export default function ShopInfoCard({
             </form>
           )}
 
-          <div className="grid grid-cols-2 gap-2 mb-3">
+          <div className="grid grid-cols-2 gap-2 mb-2">
             <button
               type="button"
               onClick={(e) => void handleWishlistAction(e)}
-              className={`border py-2.5 px-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all flat-press flex items-center justify-center gap-1.5 leading-tight ${
+              className={`min-h-[44px] border py-2 px-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all flat-press flex items-center justify-center gap-1.5 leading-tight ${
                 isWishlisted
                   ? "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300"
                   : "bg-card hover:bg-muted border-border text-foreground shadow-sm"
@@ -536,7 +536,7 @@ export default function ShopInfoCard({
                 e.stopPropagation();
                 onStartRouting(shop);
               }}
-              className="bg-card hover:bg-muted border border-border text-foreground shadow-sm py-2.5 px-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all flat-press flex items-center justify-center gap-1.5 leading-tight"
+              className="min-h-[44px] bg-card hover:bg-muted border border-border text-foreground shadow-sm py-2 px-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all flat-press flex items-center justify-center gap-1.5 leading-tight"
             >
               <Navigation className="size-3.5 shrink-0" /> Percorso
             </button>
@@ -548,7 +548,7 @@ export default function ShopInfoCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="w-full py-2 px-3 rounded-2xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary flex items-center justify-center gap-1.5 transition-colors flat-press"
+            className="w-full min-h-[44px] py-2 px-3 rounded-2xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary flex items-center justify-center gap-1.5 transition-colors flat-press"
           >
             Apri in Google Maps <ExternalLink className="size-3.5 shrink-0" />
           </a>

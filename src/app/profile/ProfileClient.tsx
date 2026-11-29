@@ -166,11 +166,11 @@ function ProfileContent() {
   ] as const;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-6">
       {/* Header Identità & Stato Rapido */}
-      <section className="bg-card p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <div className="size-16 rounded-2xl bg-primary/10 border border-primary/25 p-1.5 shrink-0 flex items-center justify-center overflow-hidden">
+      <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div className="size-12 sm:size-16 rounded-2xl bg-primary/10 border border-primary/25 p-1.5 shrink-0 flex items-center justify-center overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getAvatarSrc(activeAvatarId)}
@@ -184,7 +184,7 @@ function ProfileContent() {
             </span>
             <h1
               data-testid="profile-heading-nickname"
-              className="text-2xl sm:text-3xl font-black tracking-tight text-foreground truncate"
+              className="text-xl sm:text-3xl font-black tracking-tight text-foreground truncate"
             >
               {profile?.nickname || DEFAULT_NICKNAME}
             </h1>
@@ -197,7 +197,7 @@ function ProfileContent() {
         <a
           href="#identita-locale"
           onClick={() => triggerHaptic("light")}
-          className="min-h-[40px] px-4 py-2 rounded-2xl bg-muted/60 hover:bg-primary/10 border border-border hover:border-primary/30 text-xs font-black uppercase tracking-wider text-foreground hover:text-primary flat-press inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+          className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-2xl bg-muted/60 hover:bg-primary/10 border border-border hover:border-primary/30 text-xs font-black uppercase tracking-wider text-foreground hover:text-primary flat-press inline-flex items-center justify-center gap-1.5 w-full sm:w-auto shrink-0"
         >
           <UserIcon className="size-3.5 text-primary" />
           Personalizza
@@ -207,16 +207,16 @@ function ProfileContent() {
       {/* Identità Locale: Nickname & 5 Avatar SVG */}
       <section
         id="identita-locale"
-        className="bg-card p-6 rounded-3xl border border-border shadow-flat space-y-5"
+        className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat space-y-3.5 sm:space-y-5"
       >
         <div className="flex items-center gap-2.5">
           <UserIcon className="size-5 text-primary" />
-          <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+          <h2 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight">
             Identità Locale
           </h2>
         </div>
 
-        <form onSubmit={(e) => void handleSaveNickname(e)} className="flex flex-col sm:flex-row gap-2.5">
+        <form onSubmit={(e) => void handleSaveNickname(e)} className="flex flex-row gap-2 sm:gap-2.5">
           <input
             type="text"
             data-testid="profile-nickname-input"
@@ -229,23 +229,26 @@ function ProfileContent() {
             }}
             aria-label="Nickname locale"
             placeholder="Il tuo nickname locale"
-            className="flex-1 min-h-[44px] rounded-2xl bg-muted/40 border border-border px-4 py-2.5 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
+            className="flex-1 min-w-0 min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3.5 sm:px-4 py-2.5 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
           />
           <button
             type="submit"
             data-testid="save-nickname-btn"
+            aria-label="Salva nickname"
             disabled={isSavingProfile}
-            className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest shadow-flat flat-press inline-flex items-center justify-center gap-1.5"
+            className="min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest shadow-flat flat-press inline-flex items-center justify-center gap-1.5 shrink-0"
           >
-            <Check className="size-4" /> Salva Nickname
+            <Check className="size-4" />
+            <span>Salva</span>
+            <span className="hidden sm:inline">Nickname</span>
           </button>
         </form>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2 sm:space-y-2.5">
           <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block">
             Scegli Avatar SVG Predefinito
           </span>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
             {INTERNAL_AVATARS.map((avatar) => {
               const selected = activeAvatarId === avatar.id;
               return (
@@ -256,13 +259,13 @@ function ProfileContent() {
                   aria-pressed={selected}
                   onClick={() => void handleSelectAvatar(avatar.id as AvatarId)}
                   className={cn(
-                    "p-3 rounded-2xl border flex flex-col items-center gap-2 text-center transition-all flat-press",
+                    "min-h-[82px] p-2 sm:p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-center transition-all flat-press",
                     selected
                       ? "border-primary bg-primary/10 shadow-flat"
                       : "border-border bg-muted/40 hover:border-primary/40"
                   )}
                 >
-                  <div className="size-12 rounded-xl bg-card border border-border p-1 flex items-center justify-center">
+                  <div className="size-10 sm:size-12 rounded-xl bg-card border border-border p-1 flex items-center justify-center shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={avatar.src} alt={avatar.label} className="w-full h-full object-contain" />
                   </div>
@@ -277,16 +280,16 @@ function ProfileContent() {
       </section>
 
       {/* Progressione & Badge */}
-      <section className="bg-card p-6 rounded-3xl border border-border shadow-flat space-y-5">
+      <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat space-y-3.5 sm:space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="size-5 text-primary" />
-            <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="size-5 text-primary shrink-0" />
+            <h2 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight truncate">
               Progressione &amp; Badge
             </h2>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-xl bg-primary/10 border border-primary/25 text-primary text-xs font-black">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2.5 sm:px-3 py-1 rounded-xl bg-primary/10 border border-primary/25 text-primary text-xs font-black whitespace-nowrap">
               {stats.xp.totalXp} XP Totali
             </span>
             <SectionInfoButton
@@ -309,8 +312,8 @@ function ProfileContent() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="p-3 sm:p-4 rounded-2xl bg-muted/40 border border-border space-y-2 sm:space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
             <div>
               <p className="text-sm font-black text-foreground uppercase">{stats.level.current.level}</p>
               <p className="text-xs font-bold text-primary">{stats.level.current.title}</p>
@@ -321,7 +324,7 @@ function ProfileContent() {
                 : "Livello massimo raggiunto"}
             </span>
           </div>
-          <div className="h-3 w-full rounded-full bg-card border border-border overflow-hidden">
+          <div className="h-2.5 sm:h-3 w-full rounded-full bg-card border border-border overflow-hidden">
             <div
               className="h-full bg-primary rounded-full transition-all duration-300"
               style={{ width: `${stats.level.progressPct}%` }}
@@ -332,35 +335,38 @@ function ProfileContent() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {stats.badges.map((badge) => (
             <div
               key={badge.id}
               className={cn(
-                "p-3.5 rounded-2xl border flex items-center gap-3",
+                "p-3 sm:p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3",
                 badge.unlocked
                   ? "bg-emerald-500/10 border-emerald-500/30"
                   : "bg-muted/30 border-border opacity-80"
               )}
             >
-              <div
-                className={cn(
-                  "size-10 rounded-xl flex items-center justify-center shrink-0 border",
-                  badge.unlocked
-                    ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                    : "bg-card text-muted-foreground border-border"
-                )}
-              >
-                <Award className="size-5" />
+              <div className="flex items-center justify-between gap-2 sm:block">
+                <div
+                  className={cn(
+                    "size-8 sm:size-10 rounded-xl flex items-center justify-center shrink-0 border",
+                    badge.unlocked
+                      ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      : "bg-card text-muted-foreground border-border"
+                  )}
+                >
+                  <Award className="size-4 sm:size-5" />
+                </div>
+                <span className="sm:hidden text-[11px] font-black text-primary">{badge.progressText}</span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                  <span className="text-xs font-black uppercase tracking-wider text-foreground truncate">
                     {badge.name}
                   </span>
-                  <span className="text-[11px] font-black text-primary">{badge.progressText}</span>
+                  <span className="hidden sm:inline text-[11px] font-black text-primary shrink-0">{badge.progressText}</span>
                 </div>
-                <p className="text-[11px] text-muted-foreground font-medium">{badge.description}</p>
+                <p className="text-[11px] text-muted-foreground font-medium leading-snug">{badge.description}</p>
               </div>
             </div>
           ))}
@@ -370,12 +376,12 @@ function ProfileContent() {
       {/* Sezione Impostazioni */}
       <section
         aria-label="Impostazioni profilo"
-        className="bg-card p-6 rounded-3xl border border-border shadow-flat space-y-4"
+        className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat space-y-3 sm:space-y-4"
       >
         <div className="flex items-center gap-2.5">
           <Settings className="size-5 text-primary" />
           <div>
-            <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+            <h2 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight">
               Impostazioni
             </h2>
             <p className="text-xs text-muted-foreground font-medium">
@@ -384,7 +390,7 @@ function ProfileContent() {
           </div>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2 sm:space-y-2.5">
           {settingsLinks.map((item) => {
             const Icon = item.icon;
             return (
@@ -393,9 +399,9 @@ function ProfileContent() {
                 href={item.href}
                 data-testid={item.testId}
                 onClick={() => triggerHaptic("light")}
-                className="min-h-[60px] flex items-center justify-between gap-3 p-4 rounded-2xl bg-muted/40 hover:bg-primary/10 border border-border hover:border-primary/35 transition-colors group flat-press"
+                className="min-h-[56px] flex items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl bg-muted/40 hover:bg-primary/10 border border-border hover:border-primary/35 transition-colors group flat-press"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="size-10 rounded-xl bg-card border border-border text-primary flex items-center justify-center shrink-0">
                     <Icon className="size-5" />
                   </div>

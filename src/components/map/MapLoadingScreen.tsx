@@ -34,10 +34,10 @@ export function MapLoadingScreen({
       aria-busy={isInitialLoading}
       aria-label={title}
     >
-      <div className="size-20 mb-6 rounded-3xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-flat animate-pulse">
-        <Utensils className="size-10 text-primary" />
+      <div className="size-16 sm:size-20 mb-4 sm:mb-6 rounded-3xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-flat animate-pulse">
+        <Utensils className="size-8 sm:size-10 text-primary" />
       </div>
-      <h2 className="text-xl font-black text-foreground uppercase tracking-tight text-center px-4">
+      <h2 className="text-lg sm:text-xl font-black text-foreground uppercase tracking-tight text-center px-4">
         {title}
       </h2>
       <p className="mt-2 text-xs text-muted-foreground font-bold uppercase tracking-widest text-center px-4">

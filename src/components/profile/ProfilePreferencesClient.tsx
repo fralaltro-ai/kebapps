@@ -53,9 +53,9 @@ export default function ProfilePreferencesClient() {
   };
 
   return (
-    <section className="bg-card p-6 rounded-3xl border border-border shadow-flat space-y-5">
+    <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat space-y-4 sm:space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+        <h2 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight">
           Tema &amp; Consensi Dispositivo
         </h2>
         <SectionInfoButton
@@ -82,7 +82,7 @@ export default function ProfilePreferencesClient() {
           Aspetto Interfaccia
         </span>
         {mounted && (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {[
               { value: "light", label: "Chiaro", icon: Sun },
               { value: "dark", label: "Scuro", icon: Moon },
@@ -97,13 +97,13 @@ export default function ProfilePreferencesClient() {
                   setTheme(value);
                 }}
                 className={cn(
-                  "min-h-[44px] flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flat-press",
+                  "min-h-[44px] flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flat-press",
                   theme === value
                     ? "border-primary bg-primary/10 text-primary shadow-sm"
                     : "border-border bg-muted/60 text-muted-foreground hover:border-primary/40"
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3.5 shrink-0" />
                 <span>{label}</span>
               </button>
             ))}
@@ -111,8 +111,8 @@ export default function ProfilePreferencesClient() {
         )}
       </div>
 
-      <div className="space-y-3 pt-2 border-t border-border">
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/40 border border-border gap-3">
+      <div className="space-y-2.5 sm:space-y-3 pt-2 border-t border-border">
+        <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-muted/40 border border-border gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <MapPin className="size-4 text-primary shrink-0" />
             <div className="min-w-0">
@@ -129,7 +129,7 @@ export default function ProfilePreferencesClient() {
             data-testid="toggle-maps-consent-btn"
             onClick={handleToggleMapConsent}
             className={cn(
-              "min-h-[38px] px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press shrink-0",
+              "min-h-[44px] min-w-[76px] px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press shrink-0 inline-flex items-center justify-center",
               mapStatus === "granted"
                 ? "border-destructive/30 text-destructive hover:bg-destructive/10"
                 : "border-primary bg-primary text-primary-foreground"
@@ -139,7 +139,7 @@ export default function ProfilePreferencesClient() {
           </button>
         </div>
 
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/40 border border-border gap-3">
+        <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-muted/40 border border-border gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Navigation className="size-4 text-primary shrink-0" />
             <div className="min-w-0">
@@ -156,7 +156,7 @@ export default function ProfilePreferencesClient() {
             data-testid="toggle-gps-consent-btn"
             onClick={handleToggleGpsConsent}
             className={cn(
-              "min-h-[38px] px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press shrink-0",
+              "min-h-[44px] min-w-[76px] px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press shrink-0 inline-flex items-center justify-center",
               gpsStatus === "granted"
                 ? "border-destructive/30 text-destructive hover:bg-destructive/10"
                 : "border-primary bg-primary text-primary-foreground"

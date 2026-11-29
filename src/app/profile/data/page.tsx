@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function ProfileDataPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 pt-6 pb-6 space-y-6 animate-in fade-in duration-500 font-quicksand">
+    <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-4 sm:pb-6 space-y-3.5 sm:space-y-6 animate-in fade-in duration-500 font-quicksand">
       <ProfileSubpageHeader
         title="Dati, Backup & Reset"
         subtitle="Controlla la memoria locale IndexedDB, esporta o importa Backup JSON."

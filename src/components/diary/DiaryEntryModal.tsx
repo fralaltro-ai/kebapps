@@ -259,10 +259,10 @@ export default function DiaryEntryModal({
     >
       <div className="fixed inset-0 bg-neutral-950/65 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-lg bg-card text-foreground rounded-t-3xl sm:rounded-3xl border border-border shadow-dropdown max-h-[92vh] flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
-          <div>
-            <h2 id="diary-modal-title" className="text-lg font-black uppercase tracking-tight text-foreground">
+      <div className="relative z-10 w-full sm:max-w-lg bg-card text-foreground rounded-t-3xl sm:rounded-3xl border border-border shadow-dropdown max-h-[88dvh] flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h2 id="diary-modal-title" className="text-base sm:text-lg font-black uppercase tracking-tight text-foreground truncate">
               {modalTitle}
             </h2>
             <p className="text-xs text-muted-foreground font-medium">
@@ -273,167 +273,174 @@ export default function DiaryEntryModal({
             type="button"
             onClick={onClose}
             aria-label="Chiudi modale diario"
-            className="size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center border border-border flat-press"
+            className="size-11 sm:size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center border border-border flat-press shrink-0"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="app-scroll p-5 space-y-5 overflow-y-auto">
-          {errorMsg && (
-            <div className="p-3 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-bold">
-              {errorMsg}
-            </div>
-          )}
-
-          {/* Nome Locale & Data Visita */}
-          <div className="space-y-3">
-            <div>
-              <label htmlFor="diary-shop-label" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1.5">
-                Nome Locale *
-              </label>
-              <input
-                id="diary-shop-label"
-                data-testid="diary-shop-label-input"
-                type="text"
-                required
-                maxLength={MAX_SHOP_LABEL_LENGTH}
-                value={shopLabel}
-                onChange={(e) => setShopLabel(e.target.value)}
-                placeholder="Es. Sultan Kebap"
-                className="w-full rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label htmlFor="diary-visited-at" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1 mb-1.5">
-                  <Calendar className="size-3" /> Data Visita
-                </label>
-                <input
-                  id="diary-visited-at"
-                  data-testid="diary-visited-date-input"
-                  type="date"
-                  value={visitedDate}
-                  onChange={(e) => setVisitedDate(e.target.value)}
-                  className="w-full rounded-2xl bg-muted/40 border border-border px-3 py-2 text-xs font-bold text-foreground focus:outline-none focus:border-primary"
-                />
+        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col flex-1 min-h-0">
+          <div className="app-scroll flex-1 p-4 sm:p-5 space-y-3.5 sm:space-y-5 overflow-y-auto">
+            {errorMsg && (
+              <div className="p-3 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-bold">
+                {errorMsg}
               </div>
+            )}
 
+            {/* Nome Locale & Data Visita */}
+            <div className="space-y-2.5 sm:space-y-3">
               <div>
-                <label htmlFor="diary-city" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1.5">
-                  Città
+                <label htmlFor="diary-shop-label" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1">
+                  Nome Locale *
                 </label>
                 <input
-                  id="diary-city"
-                  data-testid="diary-city-input"
+                  id="diary-shop-label"
+                  data-testid="diary-shop-label-input"
                   type="text"
-                  maxLength={MAX_GEO_LABEL_LENGTH}
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Es. Milano"
-                  className="w-full rounded-2xl bg-muted/40 border border-border px-3 py-2 text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  required
+                  maxLength={MAX_SHOP_LABEL_LENGTH}
+                  value={shopLabel}
+                  onChange={(e) => setShopLabel(e.target.value)}
+                  placeholder="Es. Sultan Kebap"
+                  className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
-              <div>
-                <label htmlFor="diary-country" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1.5">
-                  Nazione
-                </label>
-                <input
-                  id="diary-country"
-                  data-testid="diary-country-input"
-                  type="text"
-                  maxLength={MAX_GEO_LABEL_LENGTH}
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  placeholder="Es. Italia"
-                  className="w-full rounded-2xl bg-muted/40 border border-border px-3 py-2 text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
-                />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="col-span-2 sm:col-span-1">
+                  <label htmlFor="diary-visited-at" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1 mb-1">
+                    <Calendar className="size-3" /> Data Visita
+                  </label>
+                  <input
+                    id="diary-visited-at"
+                    data-testid="diary-visited-date-input"
+                    type="date"
+                    value={visitedDate}
+                    onChange={(e) => setVisitedDate(e.target.value)}
+                    className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="diary-city" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1">
+                    Città
+                  </label>
+                  <input
+                    id="diary-city"
+                    data-testid="diary-city-input"
+                    type="text"
+                    maxLength={MAX_GEO_LABEL_LENGTH}
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Es. Milano"
+                    className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="diary-country" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-1">
+                    Nazione
+                  </label>
+                  <input
+                    id="diary-country"
+                    data-testid="diary-country-input"
+                    type="text"
+                    maxLength={MAX_GEO_LABEL_LENGTH}
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder="Es. Italia"
+                    className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Voto Complessivo */}
-          <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-4 text-primary" />
-                <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                  Voto Complessivo
+            {/* Voto Complessivo */}
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-primary" />
+                  <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                    Voto Complessivo
+                  </span>
+                </div>
+                <span className={`px-2.5 py-1 rounded-xl border text-xs font-black uppercase tracking-wider ${overallLevel.bg} ${overallLevel.color} ${overallLevel.border}`}>
+                  {effectiveOverall.toFixed(1)}/5 · {overallLevel.short}
                 </span>
               </div>
-              <span className={`px-2.5 py-1 rounded-xl border text-xs font-black uppercase tracking-wider ${overallLevel.bg} ${overallLevel.color} ${overallLevel.border}`}>
-                {effectiveOverall.toFixed(1)}/5 · {overallLevel.short}
-              </span>
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setAutoOverall(true)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press ${
-                  autoOverall
-                    ? "bg-primary text-primary-foreground border-primary shadow-flat"
-                    : "bg-card text-muted-foreground border-border"
-                }`}
-              >
-                Auto ({computedAverage.toFixed(1)})
-              </button>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAutoOverall(true)}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider border flat-press shrink-0 ${
+                    autoOverall
+                      ? "bg-primary text-primary-foreground border-primary shadow-flat"
+                      : "bg-card text-muted-foreground border-border"
+                  }`}
+                >
+                  Auto ({computedAverage.toFixed(1)})
+                </button>
 
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((val) => {
-                  const selected = !autoOverall && manualOverall === val;
-                  return (
-                    <button
-                      key={val}
-                      type="button"
-                      data-testid={`diary-overall-${val}`}
-                      onClick={() => {
-                        setAutoOverall(false);
-                        setManualOverall(val);
-                      }}
-                      className={`size-8 rounded-xl text-xs font-black border flat-press ${
-                        selected
-                          ? "bg-primary text-primary-foreground border-primary shadow-flat"
-                          : "bg-card text-muted-foreground border-border hover:border-primary/40"
-                      }`}
-                      aria-label={`Voto complessivo ${val}`}
-                    >
-                      {val}
-                    </button>
-                  );
-                })}
+                <div className="grid grid-cols-5 sm:flex items-center gap-1.5 flex-1 sm:flex-none">
+                  {[1, 2, 3, 4, 5].map((val) => {
+                    const selected = !autoOverall && manualOverall === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        data-testid={`diary-overall-${val}`}
+                        onClick={() => {
+                          setAutoOverall(false);
+                          setManualOverall(val);
+                        }}
+                        className={`min-h-[44px] sm:size-9 rounded-xl text-xs font-black border flat-press flex items-center justify-center ${
+                          selected
+                            ? "bg-primary text-primary-foreground border-primary shadow-flat"
+                            : "bg-card text-muted-foreground border-border hover:border-primary/40"
+                        }`}
+                        aria-label={`Voto complessivo ${val}`}
+                      >
+                        {val}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* 5 Dimensioni di Dettaglio */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-wider text-foreground">
-              Le 5 Dimensioni di Dettaglio
-            </h3>
+            {/* 5 Dimensioni di Dettaglio */}
+            <div className="space-y-2.5 sm:space-y-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-foreground">
+                Le 5 Dimensioni di Dettaglio
+              </h3>
 
-            {CORE_DIMENSIONS.map(({ dim, field, icon: Icon }) => {
-              const meta = CATEGORY_META[dim];
-              const currentVal = scores[field];
-              const descriptor = COMPONENT_DESCRIPTORS[dim].find((d) => d.value === currentVal)?.label;
+              {CORE_DIMENSIONS.map(({ dim, field, icon: Icon }) => {
+                const meta = CATEGORY_META[dim];
+                const currentVal = scores[field];
+                const descriptor = COMPONENT_DESCRIPTORS[dim].find((d) => d.value === currentVal)?.label;
 
-              return (
-                <div key={dim} className="p-3 rounded-2xl bg-muted/30 border border-border space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-black text-foreground">
-                      <Icon className="size-3.5 text-primary" />
-                      {meta.label}
-                    </span>
-                    <div className="flex items-center gap-1">
+                return (
+                  <div key={dim} className="p-3 rounded-2xl bg-muted/30 border border-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-foreground shrink-0">
+                        <Icon className="size-3.5 text-primary" />
+                        {meta.label}
+                      </span>
+                      {descriptor && (
+                        <span className="text-[11px] text-muted-foreground font-medium truncate text-right">
+                          {descriptor}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
                       {[1, 2, 3, 4, 5].map((val) => (
                         <button
                           key={val}
                           type="button"
                           data-testid={`diary-${dim}-${val}`}
                           onClick={() => setScores((prev) => ({ ...prev, [field]: val }))}
-                          className={`size-7 rounded-lg text-xs font-black border flat-press ${
+                          className={`min-h-[44px] sm:h-9 rounded-xl text-xs font-black border flat-press flex items-center justify-center ${
                             currentVal === val
                               ? "bg-primary text-primary-foreground border-primary shadow-flat"
                               : "bg-card text-muted-foreground border-border hover:border-primary/40"
@@ -445,26 +452,28 @@ export default function DiaryEntryModal({
                       ))}
                     </div>
                   </div>
-                  {descriptor && (
-                    <p className="text-[11px] text-muted-foreground font-medium">{descriptor}</p>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
 
-            {/* Location (5a dimensione, con opzione N/A) */}
-            <div className="p-3 rounded-2xl bg-muted/30 border border-border space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black text-foreground">
-                  <MapPin className="size-3.5 text-primary" />
-                  {CATEGORY_META.location.label}
-                </span>
-                <div className="flex items-center gap-1">
+              {/* Location (5a dimensione, con opzione N/A) */}
+              <div className="p-3 rounded-2xl bg-muted/30 border border-border space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black text-foreground shrink-0">
+                    <MapPin className="size-3.5 text-primary" />
+                    {CATEGORY_META.location.label}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground font-medium truncate text-right">
+                    {scoreLocation === null
+                      ? "Asporto o solo consegna"
+                      : COMPONENT_DESCRIPTORS.location.find((d) => d.value === scoreLocation)?.label}
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-1.5">
                   <button
                     type="button"
                     data-testid="diary-location-na"
                     onClick={() => setScoreLocation(null)}
-                    className={`px-2 h-7 rounded-lg text-[10px] font-black border flat-press ${
+                    className={`min-h-[44px] sm:h-9 rounded-xl text-[11px] font-black border flat-press flex items-center justify-center ${
                       scoreLocation === null
                         ? "bg-primary/15 text-primary border-primary/40"
                         : "bg-card text-muted-foreground border-border"
@@ -478,7 +487,7 @@ export default function DiaryEntryModal({
                       type="button"
                       data-testid={`diary-location-${val}`}
                       onClick={() => setScoreLocation(val)}
-                      className={`size-7 rounded-lg text-xs font-black border flat-press ${
+                      className={`min-h-[44px] sm:h-9 rounded-xl text-xs font-black border flat-press flex items-center justify-center ${
                         scoreLocation === val
                           ? "bg-primary text-primary-foreground border-primary shadow-flat"
                           : "bg-card text-muted-foreground border-border hover:border-primary/40"
@@ -490,42 +499,40 @@ export default function DiaryEntryModal({
                   ))}
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground font-medium">
-                {scoreLocation === null
-                  ? "Asporto o solo consegna (Location non valutata)"
-                  : COMPONENT_DESCRIPTORS.location.find((d) => d.value === scoreLocation)?.label}
-              </p>
+            </div>
+
+            {/* Nota Breve */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="diary-note" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                  Nota Personale Breve
+                </label>
+                <span className="text-[10px] font-bold text-muted-foreground">
+                  {note.length}/{MAX_DIARY_NOTE_LENGTH}
+                </span>
+              </div>
+              <textarea
+                id="diary-note"
+                data-testid="diary-note-input"
+                rows={3}
+                maxLength={MAX_DIARY_NOTE_LENGTH}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Es. Carne succosa, salsa yogurt equilibrata, piadina calda..."
+                className="w-full rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm sm:text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
+              />
             </div>
           </div>
 
-          {/* Nota Breve */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="diary-note" className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-                Nota Personale Breve
-              </label>
-              <span className="text-[10px] font-bold text-muted-foreground">
-                {note.length}/{MAX_DIARY_NOTE_LENGTH}
-              </span>
-            </div>
-            <textarea
-              id="diary-note"
-              data-testid="diary-note-input"
-              rows={3}
-              maxLength={MAX_DIARY_NOTE_LENGTH}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Es. Carne succosa, salsa yogurt equilibrata, piadina calda..."
-              className="w-full rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
-            />
-          </div>
-
-          {/* Submit */}
-          <div className="flex gap-2.5 pt-1" style={{ paddingBottom: "var(--safe-b, 0px)" }}>
+          {/* Sticky Submit Footer */}
+          <div
+            className="px-4 py-3 sm:px-5 border-t border-border bg-card shrink-0 flex gap-2.5 rounded-b-3xl"
+            style={{ paddingBottom: "calc(0.75rem + var(--safe-b, 0px))" }}
+          >
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 px-4 rounded-2xl border border-border bg-card hover:bg-muted text-foreground font-black text-xs uppercase tracking-wider flat-press"
+              className="min-h-[44px] py-2.5 px-4 rounded-2xl border border-border bg-card hover:bg-muted text-foreground font-black text-xs uppercase tracking-wider flat-press"
             >
               Annulla
             </button>
@@ -533,7 +540,7 @@ export default function DiaryEntryModal({
               type="submit"
               data-testid="diary-submit-btn"
               disabled={isSaving}
-              className="flex-1 py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-wider shadow-flat flat-press flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-wider shadow-flat flat-press flex items-center justify-center gap-1.5"
             >
               <Check className="size-4" />
               {isSaving ? "Salvataggio..." : convertFromWishlist ? "Registra nel Diario" : "Salva Visita"}

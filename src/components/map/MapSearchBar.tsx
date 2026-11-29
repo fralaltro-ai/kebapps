@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 interface MapSearchBarProps {
   searchQuery: string;
@@ -24,7 +24,7 @@ export default function MapSearchBar({
 }: MapSearchBarProps) {
   return (
     <div
-      className="absolute left-1/2 transform -translate-x-1/2 z-40 w-11/12 max-w-md font-quicksand"
+      className="absolute left-1/2 transform -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md font-quicksand"
       style={{ top: topOffset }}
     >
       <form onSubmit={onSearchSubmit} className="relative w-full group">
@@ -34,29 +34,31 @@ export default function MapSearchBar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Cerca un luogo o indirizzo (es. Milano)..."
-          className="w-full h-12 px-6 pr-12 bg-card/95 backdrop-blur-2xl border-2 border-primary/20 rounded-2xl shadow-dropdown text-sm font-bold text-foreground focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-muted-foreground"
+          className="w-full h-12 pl-4 pr-24 bg-card/95 backdrop-blur-2xl border-2 border-primary/20 rounded-2xl shadow-dropdown text-sm font-bold text-foreground focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-muted-foreground"
         />
         
-        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-          {isSearching ? (
-            <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <button 
-              type="submit"
-              className="p-1 text-muted-foreground hover:text-primary transition-colors flat-press"
-              aria-label="Esegui ricerca"
-            >
-              <Search className="size-5" />
-            </button>
-          )}
+        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
           {searchQuery && !isSearching && (
             <button 
               type="button"
               onClick={onClear}
-              className="size-6 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors flat-press text-xs font-black rounded-full"
+              className="size-11 sm:size-9 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors flat-press rounded-xl"
               aria-label="Cancella testo di ricerca"
             >
-              ✕
+              <X className="size-4" />
+            </button>
+          )}
+          {isSearching ? (
+            <div className="size-11 sm:size-9 flex items-center justify-center">
+              <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : (
+            <button 
+              type="submit"
+              className="size-11 sm:size-9 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors flat-press rounded-xl"
+              aria-label="Esegui ricerca"
+            >
+              <Search className="size-5" />
             </button>
           )}
         </div>

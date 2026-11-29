@@ -109,12 +109,12 @@ export default function PwaPrompt() {
       aria-modal="false"
       aria-labelledby="pwa-prompt-title"
     >
-      <div className="w-full max-w-md max-h-[calc(100dvh-var(--dock-space,5rem)-1.5rem)] overflow-y-auto app-scroll overscroll-contain bg-card p-5 rounded-3xl border-2 border-border shadow-dropdown relative font-quicksand">
+      <div className="w-full max-w-md max-h-[min(85dvh,calc(100dvh-var(--dock-space,5rem)-1.5rem))] overflow-y-auto app-scroll overscroll-contain bg-card p-4 sm:p-5 rounded-3xl border-2 border-border shadow-dropdown relative font-quicksand">
         <button
           type="button"
           onClick={dismiss}
           aria-label="Chiudi suggerimento installazione"
-          className="absolute top-4 right-4 text-muted-foreground hover:text-foreground bg-muted p-1.5 rounded-full flat-press"
+          className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 size-11 sm:size-9 flex items-center justify-center text-muted-foreground hover:text-foreground bg-muted rounded-full border border-border flat-press"
         >
           <X className="w-4 h-4" />
         </button>
@@ -139,7 +139,7 @@ export default function PwaPrompt() {
 
 function IconWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-primary/10 p-4 rounded-2xl mb-4 border border-primary/20 w-fit mx-auto">
+    <div className="bg-primary/10 p-3 sm:p-4 rounded-2xl mb-2.5 sm:mb-4 border border-primary/20 w-fit mx-auto">
       {children}
     </div>
   );
@@ -160,13 +160,13 @@ function AndroidNativeContent({ onInstall }: { onInstall: () => void }) {
         <Download className="w-8 h-8 text-primary" />
       </IconWrap>
       <Title>Installa KebApps</Title>
-      <p className="text-sm font-medium text-muted-foreground mb-5 px-1">
+      <p className="text-sm font-medium text-muted-foreground mb-4 sm:mb-5 px-1">
         Aggiungi l&apos;app alla Home per un&apos;esperienza più veloce e nativa.
       </p>
       <button
         type="button"
         onClick={onInstall}
-        className="w-full bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
+        className="w-full min-h-[44px] bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3 sm:py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
       >
         Installa Ora
       </button>
@@ -181,13 +181,13 @@ function AndroidManualContent({ onDismiss }: { onDismiss: () => void }) {
         <MoreVertical className="w-8 h-8 text-primary" />
       </IconWrap>
       <Title>Installa KebApps</Title>
-      <p className="text-sm font-medium text-muted-foreground mb-5 px-1">
+      <p className="text-sm font-medium text-muted-foreground mb-4 sm:mb-5 px-1">
         Tocca i tre puntini <MoreVertical className="inline w-4 h-4 text-foreground -mt-1 mx-0.5" /> in alto a destra e scegli <strong>&quot;Installa app&quot;</strong>.
       </p>
       <button
         type="button"
         onClick={onDismiss}
-        className="w-full bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
+        className="w-full min-h-[44px] bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3 sm:py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
       >
         Ho Capito
       </button>
@@ -207,7 +207,7 @@ function IosSafariContent({ onDismiss }: { onDismiss: () => void }) {
         <Share className="w-8 h-8 text-primary" />
       </IconWrap>
       <Title>Installa su iPhone</Title>
-      <div className="w-full space-y-2.5 mb-5">
+      <div className="w-full space-y-2 mb-4 sm:mb-5">
         {steps.map((step, idx) => {
           const Icon = step.icon;
           return (
@@ -224,7 +224,7 @@ function IosSafariContent({ onDismiss }: { onDismiss: () => void }) {
       <button
         type="button"
         onClick={onDismiss}
-        className="w-full bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
+        className="w-full min-h-[44px] bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3 sm:py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
       >
         Ho Capito
       </button>
@@ -253,13 +253,13 @@ function AndroidOtherContent({ onDismiss }: { onDismiss: () => void }) {
         <Globe className="w-8 h-8 text-primary" />
       </IconWrap>
       <Title>Usa Google Chrome</Title>
-      <p className="text-sm font-medium text-muted-foreground mb-5 px-1">
+      <p className="text-sm font-medium text-muted-foreground mb-4 sm:mb-5 px-1">
         Stai usando un browser non ottimizzato. Apri KebApps.app su Chrome per installare l&apos;app in modo perfetto.
       </p>
       <button
         type="button"
         onClick={onDismiss}
-        className="w-full bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
+        className="w-full min-h-[44px] bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3 sm:py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
       >
         Ho Capito
       </button>
@@ -274,13 +274,13 @@ function GenericContent({ onDismiss }: { onDismiss: () => void }) {
         <Download className="w-8 h-8 text-primary" />
       </IconWrap>
       <Title>Installa KebApps</Title>
-      <p className="text-sm font-medium text-muted-foreground mb-5 px-1">
+      <p className="text-sm font-medium text-muted-foreground mb-4 sm:mb-5 px-1">
         Cerca l&apos;icona di installazione nella barra degli indirizzi del tuo browser per aggiungere KebApps al dispositivo.
       </p>
       <button
         type="button"
         onClick={onDismiss}
-        className="w-full bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
+        className="w-full min-h-[44px] bg-primary text-primary-foreground font-quicksand font-bold text-sm py-3 sm:py-3.5 rounded-xl shadow-flat hover:bg-primary/90 active:translate-y-0.5 active:shadow-none transition-all flat-press"
       >
         Ho Capito
       </button>

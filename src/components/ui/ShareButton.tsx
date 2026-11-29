@@ -17,7 +17,7 @@ export default function ShareButton() {
     <>
       <button
         onClick={handleOpen}
-        className="bg-card border border-border hover:border-primary/50 hover:bg-primary/10 text-foreground size-9 md:h-9 md:w-auto md:px-3.5 rounded-xl transition-all flex items-center justify-center md:gap-2 flat-press shadow-sm"
+        className="bg-card border border-border hover:border-primary/50 hover:bg-primary/10 text-foreground size-11 sm:size-9 md:h-9 md:w-auto md:px-3.5 rounded-xl transition-all flex items-center justify-center md:gap-2 flat-press shadow-sm"
         title="Condividi KebApps"
         aria-label="Condividi KebApps"
         aria-haspopup="dialog"

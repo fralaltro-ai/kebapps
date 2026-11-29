@@ -65,7 +65,7 @@ export function ControllerIdentityNotice() {
   return (
     <div
       data-testid="controller-identity-notice"
-      className="mb-6 rounded-2xl border border-border bg-muted/40 p-4 text-xs leading-relaxed text-foreground font-quicksand"
+      className="mb-4 sm:mb-6 rounded-2xl border border-border bg-muted/40 p-3.5 sm:p-4 text-xs leading-relaxed text-foreground font-quicksand"
     >
       <div className="flex items-start gap-2.5">
         {isConfigured ? (

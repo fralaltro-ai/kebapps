@@ -34,13 +34,13 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
   if (status === "denied") {
     return (
       <div className="relative w-full h-full overflow-y-auto app-scroll overscroll-contain bg-background text-foreground font-quicksand p-3 pb-[calc(var(--dock-space)+0.5rem)] sm:p-4 flex flex-col">
-        <div className="my-auto mx-auto bg-card rounded-3xl p-5 sm:p-7 max-w-md w-full border border-border shadow-dropdown text-center space-y-4 sm:space-y-5 animate-in fade-in zoom-in-95 duration-300">
-          <div className="size-14 sm:size-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto border border-primary/20 shadow-inner">
-            <MapPin className="size-7 sm:size-8" />
+        <div className="my-auto mx-auto bg-card rounded-3xl p-4 sm:p-7 max-w-md w-full border border-border shadow-dropdown text-center space-y-3.5 sm:space-y-5 animate-in fade-in zoom-in-95 duration-300">
+          <div className="size-12 sm:size-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto border border-primary/20 shadow-inner">
+            <MapPin className="size-6 sm:size-8" />
           </div>
           
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-foreground mb-2 uppercase tracking-tight">
+            <h2 className="text-lg sm:text-xl font-black text-foreground mb-1.5 sm:mb-2 uppercase tracking-tight">
               Mappa Google Non Attiva
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-medium">
@@ -51,17 +51,17 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
           <div className="flex flex-col gap-2.5">
             <button
               onClick={grantConsent}
-              className="w-full bg-primary text-primary-foreground font-black py-3.5 px-6 rounded-2xl shadow-flat flat-press flex items-center justify-center gap-2 tracking-wide uppercase text-sm"
+              className="w-full min-h-[48px] bg-primary text-primary-foreground font-black py-3.5 px-6 rounded-2xl shadow-flat flat-press flex items-center justify-center gap-2 tracking-wide uppercase text-sm"
             >
               <MapPin className="size-4" />
               Attiva Google Maps
               <ChevronRight className="size-4 ml-1" />
             </button>
             
-            <div className="pt-1">
+            <div className="pt-0.5 sm:pt-1">
               <Link
                 href="/"
-                className="block w-full py-2.5 px-3 bg-muted/60 hover:bg-muted text-foreground text-xs font-black uppercase tracking-wider rounded-xl border border-border text-center transition-colors flat-press"
+                className="min-h-[44px] flex items-center justify-center w-full py-2.5 px-3 bg-muted/60 hover:bg-muted text-foreground text-xs font-black uppercase tracking-wider rounded-xl border border-border text-center transition-colors flat-press"
               >
                 Torna alla Home
               </Link>
@@ -116,17 +116,17 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
         aria-label="Consenso Google Maps"
         className="absolute inset-0 z-10 overflow-y-auto app-scroll overscroll-contain p-3 pb-[calc(var(--dock-space)+0.5rem)] sm:p-4 flex flex-col"
       >
-        <div className="my-auto mx-auto bg-card/95 backdrop-blur-xl rounded-3xl shadow-dropdown p-5 sm:p-7 max-w-md w-full border border-border relative text-card-foreground">
+        <div className="my-auto mx-auto bg-card/95 backdrop-blur-xl rounded-3xl shadow-dropdown p-4 sm:p-7 max-w-md w-full border border-border relative text-card-foreground">
           {/* Close/Deny Button */}
           <button
             onClick={denyConsent}
-            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 size-8 flex items-center justify-center rounded-full bg-muted hover:bg-muted/80 text-muted-foreground transition-colors flat-press"
+            className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 size-11 sm:size-9 flex items-center justify-center rounded-full bg-muted hover:bg-muted/80 text-muted-foreground transition-colors flat-press"
             aria-label="Chiudi e continua senza mappa"
           >
             <X className="size-4" />
           </button>
 
-          <div className="flex items-center gap-3 mb-4 sm:mb-5 pr-8">
+          <div className="flex items-center gap-3 mb-3 sm:mb-5 pr-11">
             <div className="size-11 sm:size-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shrink-0">
               <Shield className="size-5 sm:size-6 text-primary" />
             </div>
@@ -140,13 +140,13 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-foreground mb-3 leading-relaxed font-medium">
+          <p className="text-xs sm:text-sm text-foreground mb-2.5 sm:mb-3 leading-relaxed font-medium">
             La mappa interattiva utilizza <strong>Google Maps</strong> e la protezione anti-bot{" "}
             <strong>Cloudflare Turnstile</strong>, servizi di terze parti che trattano indirizzo IP,
             metadati tecnici ed eventuali cookie tecnici.
           </p>
 
-          <p className="text-[11px] sm:text-xs text-muted-foreground mb-4 sm:mb-5 leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-muted-foreground mb-3 sm:mb-5 leading-relaxed">
             Nessuno di questi script viene caricato nelle altre pagine dell&apos;app. Cliccando{" "}
             <strong>&quot;Attiva Google Maps&quot;</strong> dichiari di avere almeno <strong>14 anni</strong>{" "}
             (o l&apos;autorizzazione dei genitori, Art. 2-quinquies D.Lgs. 196/2003) e acconsenti al caricamento dell&apos;SDK Google Maps

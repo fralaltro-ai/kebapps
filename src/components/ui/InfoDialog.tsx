@@ -175,7 +175,7 @@ export function InfoDialog({
       <div
         ref={cardRef}
         className={cn(
-          "relative z-10 w-full sm:max-w-md bg-card text-foreground rounded-t-3xl sm:rounded-3xl border shadow-dropdown p-5 pb-[calc(1.25rem+var(--safe-b,0px))] sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-150",
+          "relative z-10 w-full sm:max-w-md bg-card text-foreground rounded-t-3xl sm:rounded-3xl border shadow-dropdown p-4 pb-[calc(1rem+var(--safe-b,0px))] sm:p-6 space-y-3 sm:space-y-4 max-h-[85dvh] overflow-y-auto app-scroll animate-in slide-in-from-bottom sm:zoom-in-95 duration-150",
           themeStyles.cardBorder
         )}
       >
@@ -184,12 +184,12 @@ export function InfoDialog({
           type="button"
           onClick={handleClose}
           aria-label="Chiudi informazioni"
-          className="absolute top-4 right-4 size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border flex items-center justify-center transition-colors flat-press"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 size-11 sm:size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground border border-border flex items-center justify-center transition-colors flat-press"
         >
           <X className="size-4" />
         </button>
 
-        <div className="pr-10 space-y-2">
+        <div className="pr-12 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(

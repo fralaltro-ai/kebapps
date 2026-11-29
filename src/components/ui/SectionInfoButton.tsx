@@ -45,7 +45,8 @@ export function SectionInfoButton({
     setIsOpen(false);
   }, []);
 
-  const sizeClasses = buttonSize === "sm" ? "size-8 sm:size-8" : "size-9 sm:size-9";
+  const hitClasses = buttonSize === "sm" ? "size-11 sm:size-8 -my-1.5 sm:my-0" : "size-11 sm:size-9 -my-1 sm:my-0";
+  const visualClasses = buttonSize === "sm" ? "size-8" : "size-9";
   const iconClasses = buttonSize === "sm" ? "size-3.5" : "size-4";
 
   return (
@@ -56,9 +57,13 @@ export function SectionInfoButton({
         onClick={handleOpen}
         aria-label={ariaLabel ?? `Informazioni su ${title}`}
         data-testid={testId}
-        className={`inline-flex items-center justify-center rounded-full bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors flat-press shrink-0 ${sizeClasses} ${className}`}
+        className={`group inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors flat-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0 ${hitClasses} ${className}`}
       >
-        <CircleHelp className={iconClasses} />
+        <span
+          className={`rounded-full bg-muted/70 group-hover:bg-muted border border-border flex items-center justify-center transition-colors ${visualClasses}`}
+        >
+          <CircleHelp className={iconClasses} />
+        </span>
       </button>
       <InfoDialog
         isOpen={isOpen}

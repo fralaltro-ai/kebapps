@@ -137,12 +137,12 @@ function MapSdkFallbackCard({
       data-map-container
       className="w-full h-full overflow-y-auto app-scroll overscroll-contain flex flex-col bg-background text-foreground font-quicksand p-4 pb-[calc(var(--dock-space)+0.5rem)] sm:pb-4"
     >
-      <div className="my-auto mx-auto bg-card rounded-3xl p-6 sm:p-8 max-w-md w-full border border-border shadow-dropdown text-center space-y-5">
-        <div className="size-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mx-auto border border-destructive/20">
-          <AlertTriangle className="size-8" />
+      <div className="my-auto mx-auto bg-card rounded-3xl p-4 sm:p-8 max-w-md w-full border border-border shadow-dropdown text-center space-y-4 sm:space-y-5">
+        <div className="size-14 sm:size-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mx-auto border border-destructive/20">
+          <AlertTriangle className="size-7 sm:size-8" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-black text-foreground uppercase tracking-tight">
+          <h2 className="text-lg sm:text-xl font-black text-foreground uppercase tracking-tight">
             Mappa Google non disponibile
           </h2>
           <p className="text-sm text-muted-foreground font-medium leading-relaxed">
@@ -158,7 +158,7 @@ function MapSdkFallbackCard({
           <button
             type="button"
             onClick={onRetry}
-            className="w-full bg-primary text-primary-foreground font-black py-3.5 px-6 rounded-2xl shadow-flat flat-press flex items-center justify-center gap-2 tracking-wide uppercase text-xs"
+            className="w-full min-h-[44px] bg-primary text-primary-foreground font-black py-3 px-6 rounded-2xl shadow-flat flat-press flex items-center justify-center gap-2 tracking-wide uppercase text-xs"
           >
             <RotateCcw className="size-4" />
             Riprova Google Maps
@@ -166,7 +166,7 @@ function MapSdkFallbackCard({
           <button
             type="button"
             onClick={onUseLocalView}
-            className="w-full py-2.5 px-4 bg-muted/60 hover:bg-muted text-foreground text-xs font-black uppercase tracking-wider rounded-xl border border-border transition-colors flat-press"
+            className="w-full min-h-[44px] py-2.5 px-4 bg-muted/60 hover:bg-muted text-foreground text-xs font-black uppercase tracking-wider rounded-xl border border-border transition-colors flat-press"
           >
             Usa Esplorazione Locale (Zero-Cost)
           </button>
@@ -1835,10 +1835,10 @@ function InteractiveGoogleKebabMap({
 
       {locationError && (
         <div
-          className="absolute left-1/2 transform -translate-x-1/2 bg-card/95 backdrop-blur-md border border-border text-foreground px-4 py-3 rounded-2xl shadow-dropdown flex items-center gap-3 z-30 w-11/12 max-w-md animate-in fade-in slide-in-from-top-4 duration-300 font-quicksand"
+          className="absolute left-1/2 transform -translate-x-1/2 bg-card/95 backdrop-blur-md border border-border text-foreground px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-dropdown flex items-center gap-2 sm:gap-3 z-30 w-[calc(100%-1.5rem)] max-w-md animate-in fade-in slide-in-from-top-4 duration-300 font-quicksand"
           style={{ top: searchTopOffset + 60 }}
         >
-          <div className="flex-1 text-xs font-black uppercase tracking-tight leading-relaxed">
+          <div className="flex-1 min-w-0 text-xs font-black uppercase tracking-tight leading-snug">
             {locationError}
           </div>
           <button 
@@ -1847,7 +1847,7 @@ function InteractiveGoogleKebabMap({
               setLocationError(null);
               startTracking({ forcePrompt: true });
             }}
-            className="px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 flat-press shadow-flat shrink-0"
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 flat-press shadow-flat shrink-0"
           >
             Riprova
           </button>
@@ -1855,7 +1855,7 @@ function InteractiveGoogleKebabMap({
             type="button"
             onClick={() => setLocationError(null)}
             aria-label="Chiudi avviso posizione"
-            className="size-7 rounded-full bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 flat-press"
+            className="size-11 sm:size-8 rounded-full bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 flat-press"
           >
             <X className="size-4" />
           </button>
@@ -1893,7 +1893,7 @@ function InteractiveGoogleKebabMap({
               href="/profile/preferences"
               aria-label="Gestisci consensi mappa, GPS e privacy"
               title="Consensi & Privacy"
-              className="size-10 rounded-full bg-card/95 backdrop-blur-md border border-border shadow-dropdown text-muted-foreground hover:text-primary flex items-center justify-center transition-colors flat-press"
+              className="size-11 sm:size-10 rounded-full bg-card/95 backdrop-blur-md border border-border shadow-dropdown text-muted-foreground hover:text-primary flex items-center justify-center transition-colors flat-press"
             >
               <ShieldCheck className="size-4" />
             </Link>
@@ -1912,7 +1912,7 @@ function InteractiveGoogleKebabMap({
 
       {showDisambiguationModal && searchResults.length > 0 && (
         <div 
-          className="fixed inset-0 z-[100] overflow-y-auto app-scroll overscroll-contain flex flex-col p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] overflow-y-auto app-scroll overscroll-contain flex flex-col p-3 sm:p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           aria-labelledby="disambiguation-title"
@@ -1923,26 +1923,26 @@ function InteractiveGoogleKebabMap({
             }
           }}
         >
-          <div className="my-auto mx-auto w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-dropdown animate-in zoom-in-95 duration-200 text-card-foreground">
-            <div className="flex justify-between items-start mb-4">
-              <h3 id="disambiguation-title" className="text-xl font-black text-foreground uppercase tracking-tight">
+          <div className="my-auto mx-auto w-full max-w-md max-h-[85dvh] flex flex-col bg-card border border-border rounded-3xl p-4 sm:p-6 shadow-dropdown animate-in zoom-in-95 duration-200 text-card-foreground">
+            <div className="flex justify-between items-start gap-2 mb-3 sm:mb-4 shrink-0">
+              <h3 id="disambiguation-title" className="text-lg sm:text-xl font-black text-foreground uppercase tracking-tight">
                 Più luoghi trovati
               </h3>
               <button 
                 onClick={() => { setShowDisambiguationModal(false); setSearchResults([]); }}
-                className="size-8 flex items-center justify-center hover:bg-muted rounded-full text-muted-foreground hover:text-foreground transition-colors flat-press"
+                className="size-11 sm:size-9 flex items-center justify-center hover:bg-muted rounded-full text-muted-foreground hover:text-foreground transition-colors flat-press shrink-0"
                 aria-label="Chiudi ricerca"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <p className="text-sm text-muted-foreground mb-6 font-medium">Abbiamo trovato diversi risultati per la tua ricerca. Seleziona quello corretto:</p>
-            <div className="space-y-3 max-h-[60vh] app-scroll pr-2">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-6 font-medium shrink-0">Abbiamo trovato diversi risultati per la tua ricerca. Seleziona quello corretto:</p>
+            <div className="space-y-2.5 sm:space-y-3 overflow-y-auto app-scroll pr-1">
               {searchResults.map((res, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSelectResult(res)}
-                  className="w-full text-left p-4 rounded-2xl bg-muted/50 hover:bg-primary/10 border border-border hover:border-primary/50 transition-all flat-press group"
+                  className="w-full min-h-[44px] text-left p-3.5 sm:p-4 rounded-2xl bg-muted/50 hover:bg-primary/10 border border-border hover:border-primary/50 transition-all flat-press group"
                 >
                   <p className="text-sm text-foreground font-bold group-hover:text-primary transition-colors line-clamp-2">
                     {res.display_name}

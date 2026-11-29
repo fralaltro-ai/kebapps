@@ -135,11 +135,11 @@ export default function ProfileDataClient() {
   };
 
   return (
-    <section className="bg-card p-6 rounded-3xl border border-border shadow-flat space-y-5">
+    <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat space-y-4 sm:space-y-5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <HardDrive className="size-5 text-primary" />
-          <h2 className="text-lg font-black text-foreground uppercase tracking-tight">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <HardDrive className="size-5 text-primary shrink-0" />
+          <h2 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight truncate">
             Dati &amp; Privacy Locale
           </h2>
         </div>
@@ -167,7 +167,7 @@ export default function ProfileDataClient() {
         />
       </div>
 
-      <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
         <div className="flex items-center justify-between text-xs font-black">
           <span className="uppercase tracking-wider text-muted-foreground">
             Spazio Occupato Stimato
@@ -186,25 +186,31 @@ export default function ProfileDataClient() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <button
           type="button"
           data-testid="export-backup-btn"
+          aria-label="Esporta Backup JSON"
           onClick={() => void handleExportBackup()}
-          className="min-h-[44px] py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-2"
+          className="min-h-[44px] py-2.5 sm:py-3 px-2.5 sm:px-4 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
         >
-          <Download className="size-4" />
-          Esporta Backup JSON
+          <Download className="size-4 shrink-0" />
+          <span>
+            Esporta <span className="hidden sm:inline">Backup </span>JSON
+          </span>
         </button>
 
         <button
           type="button"
           data-testid="import-backup-trigger"
+          aria-label="Importa Backup JSON"
           onClick={() => fileInputRef.current?.click()}
-          className="min-h-[44px] py-3 px-4 rounded-2xl bg-card hover:bg-muted border border-border text-foreground font-black text-xs uppercase tracking-wider shadow-sm flat-press inline-flex items-center justify-center gap-2"
+          className="min-h-[44px] py-2.5 sm:py-3 px-2.5 sm:px-4 rounded-2xl bg-card hover:bg-muted border border-border text-foreground font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-sm flat-press inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
         >
-          <Upload className="size-4 text-primary" />
-          Importa Backup JSON
+          <Upload className="size-4 text-primary shrink-0" />
+          <span>
+            Importa <span className="hidden sm:inline">Backup </span>JSON
+          </span>
         </button>
 
         <input
@@ -222,7 +228,7 @@ export default function ProfileDataClient() {
       {pendingBackup && (
         <div
           data-testid="import-confirm-box"
-          className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3"
+          className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3"
         >
           <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-wider text-foreground">
@@ -241,7 +247,7 @@ export default function ProfileDataClient() {
               data-testid="import-mode-replace"
               onClick={() => setImportMode("replace")}
               className={cn(
-                "min-h-[40px] py-2 px-3 rounded-xl border text-[11px] font-black uppercase tracking-wider flat-press",
+                "min-h-[44px] py-2 px-2.5 sm:px-3 rounded-xl border text-[11px] font-black uppercase tracking-wider flat-press",
                 importMode === "replace"
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
@@ -254,7 +260,7 @@ export default function ProfileDataClient() {
               data-testid="import-mode-merge"
               onClick={() => setImportMode("merge")}
               className={cn(
-                "min-h-[40px] py-2 px-3 rounded-xl border text-[11px] font-black uppercase tracking-wider flat-press",
+                "min-h-[44px] py-2 px-2.5 sm:px-3 rounded-xl border text-[11px] font-black uppercase tracking-wider flat-press",
                 importMode === "merge"
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
@@ -298,17 +304,17 @@ export default function ProfileDataClient() {
             className="w-full min-h-[44px] flex items-center justify-between p-3.5 bg-destructive/10 hover:bg-destructive/15 rounded-2xl border border-destructive/25 text-destructive transition-all flat-press"
           >
             <div className="flex items-center gap-3">
-              <Trash2 className="size-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <Trash2 className="size-4 shrink-0" />
+              <span className="text-xs font-black uppercase tracking-wider text-left">
                 Cancella tutti i dati locali
               </span>
             </div>
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-4 shrink-0" />
           </button>
         ) : (
           <div
             data-testid="reset-confirm-box"
-            className="p-4 rounded-2xl bg-destructive/10 border border-destructive/35 space-y-3"
+            className="p-3.5 sm:p-4 rounded-2xl bg-destructive/10 border border-destructive/35 space-y-3"
           >
             <div className="flex items-start gap-2.5 text-destructive">
               <AlertTriangle className="size-4 shrink-0 mt-0.5" />
@@ -320,11 +326,19 @@ export default function ProfileDataClient() {
               <button
                 type="button"
                 data-testid="confirm-reset-all-btn"
+                aria-label="Conferma cancellazione totale"
                 disabled={isResetting}
                 onClick={() => void handleConfirmResetAll()}
                 className="flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-destructive text-destructive-foreground text-xs font-black uppercase tracking-wider flat-press"
               >
-                {isResetting ? "Cancellazione..." : "Conferma cancellazione totale"}
+                {isResetting ? (
+                  "Cancellazione..."
+                ) : (
+                  <>
+                    <span className="sm:hidden">Conferma reset</span>
+                    <span className="hidden sm:inline">Conferma cancellazione totale</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"

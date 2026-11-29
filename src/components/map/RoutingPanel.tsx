@@ -29,12 +29,12 @@ export default function RoutingPanel({
   onCancel,
 }: RoutingPanelProps) {
   return (
-    <div className="absolute bottom-[calc(var(--dock-h)+var(--dock-gap)+var(--safe-b)+0.75rem)] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-md animate-in slide-in-from-bottom-10 duration-500 ease-out">
-      <div className="p-4 bg-card border-2 border-border rounded-[2rem] shadow-dropdown font-quicksand flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+    <div className="absolute bottom-[calc(var(--dock-h)+var(--dock-gap)+var(--safe-b)+0.75rem)] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md animate-in slide-in-from-bottom-10 duration-500 ease-out">
+      <div className="p-3.5 sm:p-4 bg-card border-2 border-border rounded-[2rem] shadow-dropdown font-quicksand flex flex-col gap-2.5 sm:gap-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-black uppercase tracking-[0.25em] text-primary ml-0.5 truncate">
+              <span className="text-xs font-black uppercase tracking-[0.12em] sm:tracking-[0.2em] text-primary ml-0.5 truncate">
                 Stima (Linea d&apos;Aria)
               </span>
               <SectionInfoButton
@@ -70,14 +70,14 @@ export default function RoutingPanel({
           <div className="flex p-1 bg-muted border border-border rounded-2xl shrink-0">
             <button
               onClick={() => onTravelModeChange('DRIVING')}
-              className={`size-10 rounded-xl flex items-center justify-center transition-all flat-press ${travelMode === 'DRIVING' ? 'bg-primary text-primary-foreground shadow-flat border-0' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`size-11 sm:size-10 rounded-xl flex items-center justify-center transition-all flat-press ${travelMode === 'DRIVING' ? 'bg-primary text-primary-foreground shadow-flat border-0' : 'text-muted-foreground hover:text-foreground'}`}
               aria-label="Modalità in auto"
             >
               <Car className="size-5" />
             </button>
             <button
               onClick={() => onTravelModeChange('WALKING')}
-              className={`size-10 rounded-xl flex items-center justify-center transition-all flat-press ${travelMode === 'WALKING' ? 'bg-primary text-primary-foreground shadow-flat border-0' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`size-11 sm:size-10 rounded-xl flex items-center justify-center transition-all flat-press ${travelMode === 'WALKING' ? 'bg-primary text-primary-foreground shadow-flat border-0' : 'text-muted-foreground hover:text-foreground'}`}
               aria-label="Modalità a piedi"
             >
               <Footprints className="size-5" />
@@ -90,7 +90,7 @@ export default function RoutingPanel({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={onCancel}
-            className="bg-card hover:bg-muted border border-border text-foreground py-2.5 rounded-[1.25rem] text-xs font-black uppercase tracking-widest transition-all shadow-sm flat-press flex items-center justify-center gap-2"
+            className="min-h-[44px] bg-card hover:bg-muted border border-border text-foreground py-2.5 rounded-[1.25rem] text-xs font-black uppercase tracking-widest transition-all shadow-sm flat-press flex items-center justify-center gap-2"
           >
             <X className="size-3.5" /> Esci
           </button>
@@ -98,7 +98,7 @@ export default function RoutingPanel({
             href={getGoogleMapsDeepLink(destination.latitude || 0, destination.longitude || 0)}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 rounded-[1.25rem] text-xs font-black uppercase tracking-widest transition-all text-center shadow-flat border-0 flex items-center justify-center gap-2 flat-press"
+            className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 rounded-[1.25rem] text-xs font-black uppercase tracking-widest transition-all text-center shadow-flat border-0 flex items-center justify-center gap-2 flat-press"
           >
             <ExternalLink className="size-3.5" /> GOOGLE
           </a>

@@ -46,7 +46,7 @@ export default function UnverifiedShopCard({
         className="w-full max-w-[320px] drop-shadow-md cursor-auto pointer-events-auto animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-4 w-full bg-card border border-border shadow-dropdown rounded-3xl font-quicksand relative text-card-foreground max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain app-scroll">
+        <div className="p-4 w-full bg-card border border-border shadow-dropdown rounded-3xl font-quicksand relative text-card-foreground max-h-[min(85dvh,calc(100dvh-2rem))] overflow-y-auto overscroll-contain app-scroll">
           <button
             type="button"
             onClick={(e) => {
@@ -54,13 +54,13 @@ export default function UnverifiedShopCard({
               e.stopPropagation();
               onClose();
             }}
-            className="absolute top-3 right-3 size-7 bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full flex items-center justify-center transition-colors flat-press z-30"
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 size-11 sm:size-8 bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full flex items-center justify-center transition-colors flat-press z-30"
             aria-label="Chiudi scheda"
           >
             <X className="size-4" />
           </button>
           <div className="flex flex-col gap-2">
-            <h3 id="unverified-shop-card-title" className="font-extrabold text-primary text-sm uppercase tracking-wider pr-8">
+            <h3 id="unverified-shop-card-title" className="font-extrabold text-primary text-sm uppercase tracking-wider pr-11 sm:pr-8">
               Punto Mappa Selezionato
             </h3>
             <p className="text-xs text-muted-foreground font-medium leading-relaxed pr-2">
@@ -71,7 +71,7 @@ export default function UnverifiedShopCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="mt-1 w-full py-2 px-3 rounded-2xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary flex items-center justify-center gap-1.5 transition-colors flat-press"
+              className="mt-1 w-full min-h-[44px] py-2 px-3 rounded-2xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary flex items-center justify-center gap-1.5 transition-colors flat-press"
             >
               Apri in Google Maps <ExternalLink className="size-3.5 shrink-0" />
             </a>

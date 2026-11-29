@@ -40,7 +40,7 @@ export default function Navigation() {
           <div className="flex justify-between items-center h-14 sm:h-16">
             {/* Logo Section */}
             <div className="flex items-center">
-              <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group flat-press" aria-label="KebApps Home">
+              <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-h-[44px] py-1 group flat-press" aria-label="KebApps Home">
                 <div className="size-8 sm:size-9 flex items-center justify-center">
                   <Image
                     src="/logo.svg"
@@ -79,7 +79,7 @@ export default function Navigation() {
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3">
               <PwaInstallButton variant="topbar" />
               <ShareButton />
               <Link
@@ -87,7 +87,7 @@ export default function Navigation() {
                 onClick={() => triggerHaptic("light")}
                 aria-current={isProfileActive ? "page" : undefined}
                 className={cn(
-                  "border size-9 sm:h-9 sm:w-auto sm:px-3.5 rounded-xl transition-all flex items-center justify-center gap-1.5 flat-press shadow-sm",
+                  "border size-11 sm:h-9 sm:w-auto sm:px-3.5 rounded-xl transition-all flex items-center justify-center gap-1.5 flat-press shadow-sm",
                   isProfileActive
                     ? "bg-primary/15 text-primary border-primary/50"
                     : "bg-card hover:bg-primary/10 text-foreground hover:text-primary border-border hover:border-primary/50"

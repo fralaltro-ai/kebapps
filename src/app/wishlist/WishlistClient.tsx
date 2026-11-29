@@ -209,16 +209,16 @@ export default function WishlistClient() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-6">
       {/* Header */}
-      <section className="bg-card p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="size-14 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
-            <Bookmark className="size-7" />
+      <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="size-11 sm:size-14 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
+            <Bookmark className="size-5 sm:size-7" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              <h1 className="text-xl sm:text-3xl font-black tracking-tight text-foreground">
                 Wishlist Locale
               </h1>
               <SectionInfoButton
@@ -251,7 +251,7 @@ export default function WishlistClient() {
             triggerHaptic("light");
             setShowAddForm((prev) => !prev);
           }}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest px-5 py-3.5 rounded-2xl shadow-flat flat-press inline-flex items-center justify-center gap-2 shrink-0"
+          className="w-full sm:w-auto min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest px-5 py-2.5 sm:py-3.5 rounded-2xl shadow-flat flat-press inline-flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="size-4" />
           Aggiungi Locale
@@ -262,12 +262,12 @@ export default function WishlistClient() {
       {showAddForm && (
         <form
           onSubmit={(e) => void handleAddManual(e)}
-          className="bg-card p-5 rounded-3xl border border-primary/30 shadow-flat space-y-3 animate-in fade-in duration-200"
+          className="bg-card p-4 sm:p-5 rounded-3xl border border-primary/30 shadow-flat space-y-3 animate-in fade-in duration-200"
         >
           <h2 className="text-sm font-black uppercase tracking-wider text-foreground">
             Nuovo Locale da Provare
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             <input
               type="text"
               data-testid="wishlist-new-name-input"
@@ -276,7 +276,7 @@ export default function WishlistClient() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Nome locale (es. Anatolia Kebab)"
-              className="rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+              className="min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
             />
             <input
               type="text"
@@ -285,14 +285,14 @@ export default function WishlistClient() {
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Nota breve (es. Consigliato da Luca)"
-              className="rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+              className="min-h-[44px] rounded-2xl bg-muted/40 border border-border px-3.5 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="px-4 py-2 rounded-xl border border-border bg-card text-xs font-black uppercase tracking-wider text-muted-foreground flat-press"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-border bg-card text-xs font-black uppercase tracking-wider text-muted-foreground flat-press inline-flex items-center justify-center"
             >
               Annulla
             </button>
@@ -300,7 +300,7 @@ export default function WishlistClient() {
               type="submit"
               data-testid="wishlist-save-new-btn"
               disabled={isAdding}
-              className="px-5 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 sm:px-5 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5"
             >
               <Check className="size-3.5" /> Salva in Wishlist
             </button>
@@ -309,60 +309,64 @@ export default function WishlistClient() {
       )}
 
       {/* Sort Selector + GPS Offline Status */}
-      <section className="bg-card p-4 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground mr-1">
+      <section className="bg-card p-3 sm:p-4 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground sm:mr-1">
             Ordina per:
           </span>
-          <button
-            type="button"
-            data-testid="wishlist-sort-date"
-            onClick={() => {
-              triggerHaptic("light");
-              setSortMode("date");
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider border flat-press inline-flex items-center gap-1.5 ${
-              sortMode === "date"
-                ? "bg-primary text-primary-foreground border-primary shadow-flat"
-                : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
-            }`}
-          >
-            <Calendar className="size-3.5" /> Data Aggiunta
-          </button>
-          <button
-            type="button"
-            data-testid="wishlist-sort-distance"
-            onClick={handleSortByDistance}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider border flat-press inline-flex items-center gap-1.5 ${
-              sortMode === "distance"
-                ? "bg-primary text-primary-foreground border-primary shadow-flat"
-                : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
-            }`}
-          >
-            <Navigation className="size-3.5" /> Distanza GPS (Offline)
-          </button>
+          <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              data-testid="wishlist-sort-date"
+              onClick={() => {
+                triggerHaptic("light");
+                setSortMode("date");
+              }}
+              className={`min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider border flat-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                sortMode === "date"
+                  ? "bg-primary text-primary-foreground border-primary shadow-flat"
+                  : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              <Calendar className="size-3.5 shrink-0" /> Data Aggiunta
+            </button>
+            <button
+              type="button"
+              data-testid="wishlist-sort-distance"
+              onClick={handleSortByDistance}
+              className={`min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider border flat-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                sortMode === "distance"
+                  ? "bg-primary text-primary-foreground border-primary shadow-flat"
+                  : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              <Navigation className="size-3.5 shrink-0" />
+              <span>Distanza GPS</span>
+              <span className="hidden sm:inline">(Offline)</span>
+            </button>
+          </div>
         </div>
 
         {gpsConsentStatus !== "granted" && (
           <button
             type="button"
             onClick={handleEnableGps}
-            className="text-xs font-black text-primary hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
+            className="min-h-[44px] sm:min-h-0 px-3 py-2 sm:p-0 rounded-xl bg-primary/10 sm:bg-transparent text-xs font-black text-primary hover:underline inline-flex items-center justify-center sm:justify-start gap-1.5 w-full sm:w-auto shrink-0"
           >
-            <MapPin className="size-3.5" /> Attiva GPS per calcolo distanza offline
+            <MapPin className="size-3.5 shrink-0" /> Attiva GPS per calcolo distanza offline
           </button>
         )}
       </section>
 
       {/* Wishlist Items */}
       {isLoading ? (
-        <div className="bg-card p-8 rounded-3xl border border-border text-center text-sm font-bold text-muted-foreground">
+        <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border text-center text-sm font-bold text-muted-foreground">
           Caricamento wishlist locale...
         </div>
       ) : enrichedAndSorted.length === 0 ? (
-        <section className="bg-card p-8 rounded-3xl border border-border shadow-flat text-center space-y-4">
-          <div className="size-14 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-500/25">
-            <Bookmark className="size-7" />
+        <section className="bg-card p-5 sm:p-8 rounded-3xl border border-border shadow-flat text-center space-y-3.5 sm:space-y-4">
+          <div className="size-12 sm:size-14 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-500/25">
+            <Bookmark className="size-6 sm:size-7" />
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-black text-foreground">Nessun locale in Wishlist</h2>
@@ -370,24 +374,24 @@ export default function WishlistClient() {
               Salva un kebab dalla Mappa oppure aggiungine uno manualmente per tenerlo a portata di mano.
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-2.5">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap justify-center gap-2 sm:gap-2.5 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-black text-xs uppercase tracking-widest shadow-flat flat-press inline-flex items-center gap-2"
+              className="min-h-[44px] px-5 py-2.5 sm:py-3 rounded-2xl bg-primary text-primary-foreground font-black text-xs uppercase tracking-widest shadow-flat flat-press inline-flex items-center justify-center gap-2"
             >
               <Plus className="size-4" /> Aggiungi Manualmente
             </button>
             <Link
               href="/map"
-              className="px-5 py-3 rounded-2xl bg-card border border-border hover:bg-muted text-foreground font-black text-xs uppercase tracking-widest flat-press inline-flex items-center gap-2"
+              className="min-h-[44px] px-5 py-2.5 sm:py-3 rounded-2xl bg-card border border-border hover:bg-muted text-foreground font-black text-xs uppercase tracking-widest flat-press inline-flex items-center justify-center gap-2"
             >
               <MapPin className="size-4 text-primary" /> Scopri sulla Mappa
             </Link>
           </div>
         </section>
       ) : (
-        <section className="space-y-4" aria-label="Elenco wishlist locale">
+        <section className="space-y-3 sm:space-y-4" aria-label="Elenco wishlist locale">
           {enrichedAndSorted.map(({ entry, distanceKm, has_reviewed, diaryEntry }) => {
             const isEditingNote = editingNotePlaceId === entry.place_id;
 
@@ -431,28 +435,28 @@ export default function WishlistClient() {
                       value={editingNoteValue}
                       onChange={(e) => setEditingNoteValue(e.target.value)}
                       placeholder="Nota personale breve..."
-                      className="flex-1 rounded-xl bg-muted/40 border border-border px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:border-primary"
+                      className="flex-1 min-h-[44px] rounded-xl bg-muted/40 border border-border px-3 py-2 text-sm sm:text-xs font-medium text-foreground focus:outline-none focus:border-primary"
                     />
                     <div className="flex gap-2">
                       <button
                         type="button"
                         data-testid="wishlist-save-note-btn"
                         onClick={() => void handleSaveNote(entry)}
-                        className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider flat-press"
+                        className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center"
                       >
                         Salva Nota
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingNotePlaceId(null)}
-                        className="px-3 py-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-bold"
+                        className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-bold inline-flex items-center justify-center"
                       >
                         Annulla
                       </button>
                     </div>
                   </div>
                 ) : entry.note ? (
-                  <div className="px-3 py-1.5 rounded-xl bg-muted/40 border border-border flex items-start justify-between gap-2">
+                  <div className="px-3 py-1.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-foreground/90 break-words leading-snug">
                       {entry.note}
                     </p>
@@ -463,7 +467,7 @@ export default function WishlistClient() {
                         setEditingNotePlaceId(entry.place_id);
                         setEditingNoteValue(entry.note);
                       }}
-                      className="text-[11px] font-black uppercase tracking-wider text-primary hover:underline shrink-0 inline-flex items-center gap-1 pt-0.5"
+                      className="min-h-[44px] sm:min-h-[32px] px-2 -my-1.5 -mr-1.5 sm:m-0 text-[11px] font-black uppercase tracking-wider text-primary hover:underline shrink-0 inline-flex items-center gap-1"
                     >
                       <Edit3 className="size-3" /> Modifica
                     </button>
@@ -477,7 +481,7 @@ export default function WishlistClient() {
                         setEditingNotePlaceId(entry.place_id);
                         setEditingNoteValue("");
                       }}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold text-muted-foreground hover:text-primary hover:bg-muted/50 inline-flex items-center gap-1.5 transition-colors flat-press"
+                      className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold text-muted-foreground hover:text-primary hover:bg-muted/50 inline-flex items-center gap-1.5 transition-colors flat-press"
                     >
                       <Edit3 className="size-3" /> Aggiungi nota
                     </button>
@@ -521,9 +525,9 @@ export default function WishlistClient() {
                     data-testid="wishlist-remove-btn"
                     aria-label="Rimuovi dalla wishlist"
                     onClick={() => void handleRemove(entry.place_id)}
-                    className="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 flat-press shrink-0"
+                    className="size-11 sm:w-auto sm:h-10 sm:px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 flat-press shrink-0"
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 className="size-4 sm:size-3.5" />
                     <span className="hidden sm:inline">Rimuovi</span>
                   </button>
                 </div>

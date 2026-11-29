@@ -199,16 +199,16 @@ function DiaryPageContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-6">
       {/* Header */}
-      <section className="bg-card p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="size-14 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-            <BookOpen className="size-7" />
+      <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="size-11 sm:size-14 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <BookOpen className="size-5 sm:size-7" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              <h1 className="text-xl sm:text-3xl font-black tracking-tight text-foreground">
                 Diario Personale
               </h1>
               <SectionInfoButton
@@ -247,7 +247,7 @@ function DiaryPageContent() {
           type="button"
           data-testid="diary-add-btn"
           onClick={handleOpenCreate}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest px-5 py-3.5 rounded-2xl shadow-flat flat-press inline-flex items-center justify-center gap-2 shrink-0"
+          className="w-full sm:w-auto min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs uppercase tracking-widest px-5 py-2.5 sm:py-3.5 rounded-2xl shadow-flat flat-press inline-flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="size-4" />
           Aggiungi Kebab
@@ -255,7 +255,7 @@ function DiaryPageContent() {
       </section>
 
       {/* Filters & Search */}
-      <section className="bg-card p-3.5 sm:p-4 rounded-3xl border border-border shadow-flat space-y-2.5">
+      <section className="bg-card p-3 sm:p-4 rounded-3xl border border-border shadow-flat space-y-2.5">
         {/* Row 1: Full-width search input with clear button */}
         <div className="relative w-full">
           <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -267,10 +267,10 @@ function DiaryPageContent() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cerca locale, città o nota..."
             aria-label="Cerca nel diario"
-            className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border pl-10 pr-11 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+            className="w-full min-h-[44px] rounded-2xl bg-muted/40 border border-border pl-10 pr-12 py-2.5 text-sm font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
           />
           {searchQuery.length > 0 && (
-            <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+            <div className="absolute right-0.5 sm:right-1.5 top-1/2 -translate-y-1/2">
               <button
                 type="button"
                 data-testid="diary-search-clear-btn"
@@ -279,7 +279,7 @@ function DiaryPageContent() {
                   triggerHaptic("light");
                   setSearchQuery("");
                 }}
-                className="size-9 rounded-xl bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground border border-border flex items-center justify-center transition-colors flat-press"
+                className="size-11 sm:size-9 rounded-xl bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground border border-border flex items-center justify-center transition-colors flat-press"
               >
                 <X className="size-4" />
               </button>
@@ -287,12 +287,12 @@ function DiaryPageContent() {
           )}
         </div>
 
-        {/* Row 2: Single-row compact score filter + custom sort pills */}
-        <div className="flex items-center gap-2 overflow-x-auto overscroll-x-contain sm:justify-between">
+        {/* Row 2: Two clean mobile grids / single desktop bar for filters + sort */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div
             role="group"
             aria-label="Filtra per voto"
-            className="flex items-center gap-1.5 shrink-0"
+            className="grid grid-cols-3 sm:flex items-center gap-1.5"
           >
             {SCORE_FILTERS.map((chip) => {
               const active = scoreFilter === chip.id;
@@ -307,7 +307,7 @@ function DiaryPageContent() {
                     setScoreFilter(chip.id);
                   }}
                   className={cn(
-                    "min-h-[40px] px-3 rounded-xl text-[11px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors flat-press",
+                    "min-h-[44px] sm:min-h-[40px] px-2 sm:px-3 rounded-xl text-[11px] font-black uppercase tracking-wider border whitespace-nowrap inline-flex items-center justify-center transition-colors flat-press",
                     active
                       ? "bg-primary text-primary-foreground border-primary shadow-flat"
                       : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
@@ -319,14 +319,14 @@ function DiaryPageContent() {
             })}
           </div>
 
-          <span className="h-6 w-px bg-border shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline-block h-6 w-px bg-border shrink-0" aria-hidden="true" />
 
           <div
             role="group"
             aria-label="Ordina diario"
-            className="flex items-center gap-1.5 shrink-0"
+            className="grid grid-cols-3 sm:flex items-center gap-1.5"
           >
-            <ArrowUpDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <ArrowUpDown className="hidden sm:block size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
             {SORT_OPTIONS.map((option) => {
               const active = sortBy === option.id;
               return (
@@ -341,7 +341,7 @@ function DiaryPageContent() {
                     setSortBy(option.id);
                   }}
                   className={cn(
-                    "min-h-[40px] px-3 rounded-xl text-[11px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors flat-press",
+                    "min-h-[44px] sm:min-h-[40px] px-2 sm:px-3 rounded-xl text-[11px] font-black uppercase tracking-wider border whitespace-nowrap inline-flex items-center justify-center transition-colors flat-press",
                     active
                       ? "bg-foreground text-background border-foreground shadow-flat"
                       : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
@@ -357,13 +357,13 @@ function DiaryPageContent() {
 
       {/* Entries List */}
       {isLoading ? (
-        <div className="bg-card p-8 rounded-3xl border border-border text-center text-sm font-bold text-muted-foreground">
+        <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border text-center text-sm font-bold text-muted-foreground">
           Caricamento diario locale...
         </div>
       ) : filteredEntries.length === 0 ? (
-        <section className="bg-card p-8 rounded-3xl border border-border shadow-flat text-center space-y-4">
-          <div className="size-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
-            <Sparkles className="size-7" />
+        <section className="bg-card p-5 sm:p-8 rounded-3xl border border-border shadow-flat text-center space-y-3.5 sm:space-y-4">
+          <div className="size-12 sm:size-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
+            <Sparkles className="size-6 sm:size-7" />
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-black text-foreground">
@@ -375,24 +375,24 @@ function DiaryPageContent() {
                 : "Prova a modificare i filtri o il testo di ricerca."}
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 sm:gap-2.5 w-full sm:w-auto">
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-black text-xs uppercase tracking-widest shadow-flat flat-press inline-flex items-center gap-2"
+              className="min-h-[44px] px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-primary text-primary-foreground font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest shadow-flat flat-press inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
             >
-              <Plus className="size-4" /> Inserisci Visita
+              <Plus className="size-4 shrink-0" /> Inserisci Visita
             </button>
             <Link
               href="/map"
-              className="px-5 py-3 rounded-2xl bg-card border border-border hover:bg-muted text-foreground font-black text-xs uppercase tracking-widest flat-press inline-flex items-center gap-2"
+              className="min-h-[44px] px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-card border border-border hover:bg-muted text-foreground font-black text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest flat-press inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
             >
-              <MapPin className="size-4 text-primary" /> Apri Mappa
+              <MapPin className="size-4 text-primary shrink-0" /> Apri Mappa
             </Link>
           </div>
         </section>
       ) : (
-        <section className="space-y-4" aria-label="Elenco voci diario">
+        <section className="space-y-3 sm:space-y-4" aria-label="Elenco voci diario">
           {filteredEntries.map((entry) => {
             const level = getLevelByValue(entry.score_overall);
             const locationLabel = [entry.city, entry.country].filter(Boolean).join(", ");
@@ -462,56 +462,60 @@ function DiaryPageContent() {
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      data-testid="diary-edit-btn"
-                      onClick={() => handleOpenEdit(entry)}
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-primary/10 border border-border hover:border-primary/30 text-xs font-black uppercase tracking-wider text-foreground hover:text-primary flat-press inline-flex items-center gap-1.5"
-                    >
-                      <Edit3 className="size-3.5" /> Modifica
-                    </button>
-
-                    <a
-                      href={getDiaryMapsUrl(entry)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs font-black uppercase tracking-wider text-foreground flat-press inline-flex items-center gap-1.5"
-                    >
-                      <span className="hidden sm:inline">Google Maps</span>
-                      <span className="sm:hidden">Maps</span>
-                      <ExternalLink className="size-3.5" />
-                    </a>
-                  </div>
-
+                <div className="pt-2 border-t border-border">
                   {isConfirmingDelete ? (
-                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-2 gap-2 w-full">
                       <button
                         type="button"
                         data-testid="diary-confirm-delete-btn"
                         onClick={() => void handleDelete(entry.place_id)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-black uppercase tracking-wider flat-press"
+                        className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center"
                       >
                         Conferma
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground"
+                        className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground inline-flex items-center justify-center"
                       >
                         Annulla
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      data-testid="diary-delete-btn"
-                      onClick={() => setConfirmDeleteId(entry.place_id)}
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-card hover:bg-destructive/10 border border-border hover:border-destructive/30 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-destructive flat-press inline-flex items-center gap-1.5"
-                    >
-                      <Trash2 className="size-3.5" /> Elimina
-                    </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-1 sm:flex-initial items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="diary-edit-btn"
+                          onClick={() => handleOpenEdit(entry)}
+                          className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-primary/10 border border-border hover:border-primary/30 text-xs font-black uppercase tracking-wider text-foreground hover:text-primary flat-press inline-flex items-center justify-center gap-1.5"
+                        >
+                          <Edit3 className="size-3.5" /> Modifica
+                        </button>
+
+                        <a
+                          href={getDiaryMapsUrl(entry)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-xs font-black uppercase tracking-wider text-foreground flat-press inline-flex items-center justify-center gap-1.5 shrink-0"
+                        >
+                          <span className="hidden sm:inline">Google Maps</span>
+                          <span className="sm:hidden">Maps</span>
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid="diary-delete-btn"
+                        aria-label={`Elimina ${entry.shop_label} dal diario`}
+                        onClick={() => setConfirmDeleteId(entry.place_id)}
+                        className="size-11 sm:w-auto sm:h-10 sm:px-3 rounded-xl bg-card hover:bg-destructive/10 border border-border hover:border-destructive/30 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-destructive flat-press inline-flex items-center justify-center gap-1.5 shrink-0"
+                      >
+                        <Trash2 className="size-4 sm:size-3.5" />
+                        <span className="hidden sm:inline">Elimina</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               </article>

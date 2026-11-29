@@ -145,20 +145,20 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
       {/* Modal Card */}
       <div
         ref={cardRef}
-        className="relative w-full sm:max-w-md bg-card text-foreground rounded-t-3xl sm:rounded-3xl border border-border shadow-dropdown p-6 pb-[calc(1.5rem+var(--safe-b))] sm:pb-6 z-10 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+        className="relative w-full sm:max-w-md bg-card text-foreground rounded-t-3xl sm:rounded-3xl border border-border shadow-dropdown p-4 pb-[calc(1rem+var(--safe-b))] sm:p-6 z-10 max-h-[85dvh] overflow-y-auto app-scroll animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
       >
         {/* Close Button */}
         <button
           ref={closeButtonRef}
           onClick={onClose}
-          className="absolute top-5 right-5 size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors flat-press border border-border"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 size-11 sm:size-9 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors flat-press border border-border"
           aria-label="Chiudi condivisione"
         >
           <X className="size-4" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3.5 mb-6 pr-8 sm:pr-10">
+        <div className="flex items-center gap-3.5 mb-4 sm:mb-6 pr-12">
           <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-inner">
             <Share2 className="size-5 sm:size-6" />
           </div>
@@ -171,7 +171,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
         </div>
 
         {/* Channels */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5 sm:gap-3">
           {channels.map((channel) => {
             const Icon = channel.icon;
             const isDisabled = !channel.url?.trim();
@@ -184,7 +184,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                 disabled={isDisabled}
                 aria-disabled={isDisabled}
                 onClick={() => handleShare(channel)}
-                className={`w-full flex items-center gap-3 p-4 rounded-2xl border text-left transition-all ${
+                className={`w-full min-h-[56px] flex items-center gap-3 p-3.5 sm:p-4 rounded-2xl border text-left transition-all ${
                   isDisabled
                     ? "opacity-60 cursor-not-allowed bg-muted/40 border-border"
                     : "bg-card border-border hover:border-primary/50 hover:bg-primary/5 flat-press"

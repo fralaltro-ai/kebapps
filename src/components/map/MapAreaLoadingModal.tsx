@@ -19,7 +19,7 @@ export function MapAreaLoadingModal({
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="bg-card border border-border rounded-3xl shadow-dropdown px-8 py-7 flex flex-col items-center gap-3 text-card-foreground animate-in zoom-in-95 duration-200">
+      <div className="bg-card border border-border rounded-3xl shadow-dropdown px-6 py-5 sm:px-8 sm:py-7 max-w-[calc(100vw-2rem)] flex flex-col items-center gap-2.5 sm:gap-3 text-card-foreground animate-in zoom-in-95 duration-200">
         <Loader2 className="size-10 animate-spin text-primary" />
         <p className="text-base font-black uppercase tracking-tight text-foreground text-center">
           {title}

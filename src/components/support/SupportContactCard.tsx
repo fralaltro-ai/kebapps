@@ -87,11 +87,11 @@ export function SupportContactCard({
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
         <a
           href={mailtoHref}
           data-testid="support-mailto-link"
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5"
+          className="min-h-[44px] px-3 sm:px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
           <Mail className="size-3.5 shrink-0" />
           <span>Scrivi email</span>
@@ -101,7 +101,8 @@ export function SupportContactCard({
           type="button"
           onClick={() => void handleCopyEmail()}
           data-testid="support-copy-email-btn"
-          className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5"
+          aria-label="Copia indirizzo email"
+          className="min-h-[44px] px-3 sm:px-3.5 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
           {copied ? (
             <>
@@ -111,7 +112,9 @@ export function SupportContactCard({
           ) : (
             <>
               <Copy className="size-3.5 shrink-0" />
-              <span>Copia indirizzo</span>
+              <span>
+                Copia<span className="hidden sm:inline"> indirizzo</span>
+              </span>
             </>
           )}
         </button>

@@ -89,8 +89,8 @@ export default function OnboardingModal() {
         className="bg-card w-full max-w-md max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border-2 border-border shadow-dropdown relative animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-500"
       >
         {/* Header Graphic */}
-        <div className="bg-primary pt-6 pb-5 sm:pt-7 sm:pb-6 px-5 sm:px-6 text-center relative flex flex-col items-center shrink-0 rounded-t-3xl">
-          <div className="relative z-10 size-16 mb-3 rounded-2xl bg-white/95 p-1.5 border border-border/50 shadow-flat flex items-center justify-center">
+        <div className="bg-primary pt-4 pb-3.5 sm:pt-7 sm:pb-6 px-4 sm:px-6 text-center relative flex flex-col items-center shrink-0 rounded-t-3xl">
+          <div className="relative z-10 size-12 sm:size-16 mb-2 sm:mb-3 rounded-2xl bg-white/95 p-1.5 border border-border/50 shadow-flat flex items-center justify-center">
             <Image
               src="/logo.svg"
               alt="KebApps"
@@ -101,7 +101,7 @@ export default function OnboardingModal() {
           </div>
           <h2
             id="onboarding-title"
-            className="relative z-10 text-primary-foreground font-black text-xl sm:text-2xl uppercase tracking-tighter"
+            className="relative z-10 text-primary-foreground font-black text-lg sm:text-2xl uppercase tracking-tighter"
           >
             Benvenuto in <span className="opacity-90">KebApps</span>
           </h2>
@@ -109,20 +109,20 @@ export default function OnboardingModal() {
 
         {/* Content */}
         <div
-          className="app-scroll p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto"
-          style={{ paddingBottom: "calc(1.25rem + var(--safe-b, 0px))" }}
+          className="app-scroll p-3.5 sm:p-6 space-y-3 sm:space-y-5 overflow-y-auto"
+          style={{ paddingBottom: "calc(1rem + var(--safe-b, 0px))" }}
         >
           <p className="text-center text-xs sm:text-sm font-semibold text-muted-foreground px-1 leading-relaxed">
             Scopri i kebabbari sulla mappa e salva voti e locali da provare sul tuo dispositivo, senza account.
           </p>
 
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {STEPS.map((step) => {
               const Icon = step.icon;
               return (
                 <div
                   key={step.title}
-                  className="flex items-start gap-3 sm:gap-4 bg-muted/50 p-3.5 sm:p-4 rounded-2xl border border-border"
+                  className="flex items-start gap-2.5 sm:gap-4 bg-muted/50 p-2.5 sm:p-4 rounded-2xl border border-border"
                 >
                   <div className="bg-primary p-2 text-primary-foreground rounded-xl border border-primary/40 shrink-0 mt-0.5">
                     <Icon className="size-4 sm:size-5" />
@@ -143,7 +143,7 @@ export default function OnboardingModal() {
           <button
             type="button"
             onClick={completeOnboarding}
-            className="w-full min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs sm:text-sm uppercase tracking-widest py-3.5 sm:py-4 rounded-xl shadow-flat flat-press"
+            className="w-full min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs sm:text-sm uppercase tracking-widest py-3 sm:py-4 rounded-xl shadow-flat flat-press"
           >
             Inizia ora
           </button>

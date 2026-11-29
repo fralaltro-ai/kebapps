@@ -68,13 +68,13 @@ export default function ZeroCostLocalMapView({
     <div
       data-testid="zero-cost-map-view"
       data-map-container
-      className="w-full h-full overflow-y-auto app-scroll bg-background px-4 pt-4 pb-28 font-quicksand"
+      className="w-full h-full overflow-y-auto app-scroll bg-background px-3 sm:px-4 pt-3 sm:pt-4 pb-28 font-quicksand"
     >
-      <div className="max-w-4xl mx-auto space-y-5">
-        <div className="bg-card p-5 rounded-3xl border border-border shadow-flat space-y-3">
+      <div className="max-w-4xl mx-auto space-y-3.5 sm:space-y-5">
+        <div className="bg-card p-3.5 sm:p-5 rounded-3xl border border-border shadow-flat space-y-2.5 sm:space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-black uppercase tracking-wider">
-              <ShieldCheck className="size-3.5" />
+              <ShieldCheck className="size-3.5 shrink-0" />
               Modalità Casa / Zero-Cost Attiva
             </div>
             <SectionInfoButton
@@ -95,7 +95,7 @@ export default function ZeroCostLocalMapView({
             />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
+            <h1 className="text-lg sm:text-2xl font-black tracking-tight text-foreground">
               Esplorazione Locale (Senza API a Pagamento)
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-1">
@@ -104,9 +104,9 @@ export default function ZeroCostLocalMapView({
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 pt-1">
-            <div className="relative flex-1">
-              <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <form onSubmit={handleSubmit} className="flex flex-row gap-2 pt-0.5 sm:pt-1">
+            <div className="relative flex-1 min-w-0">
+              <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={queryInput}
@@ -115,13 +115,13 @@ export default function ZeroCostLocalMapView({
                   if (!e.target.value.trim()) setActiveQuery("");
                 }}
                 aria-label="Cerca nelle fixture locali"
-                placeholder="Filtra per nome o città (es. Milano, Roma)..."
-                className="w-full rounded-2xl bg-muted/50 border border-border pl-10 pr-4 py-2.5 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
+                placeholder="Filtra nome o città (es. Milano)..."
+                className="w-full min-h-[44px] rounded-2xl bg-muted/50 border border-border pl-10 pr-3 py-2 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
               />
             </div>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press"
+              className="min-h-[44px] px-4 sm:px-5 py-2 rounded-2xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press shrink-0"
             >
               Cerca
             </button>
@@ -129,7 +129,7 @@ export default function ZeroCostLocalMapView({
         </div>
 
         {filteredShops.length === 0 ? (
-          <div className="bg-card p-6 rounded-3xl border border-border shadow-flat text-center space-y-2">
+          <div className="bg-card p-5 sm:p-6 rounded-3xl border border-border shadow-flat text-center space-y-2.5">
             <p className="text-sm font-bold text-foreground">Nessun locale trovato per &ldquo;{activeQuery}&rdquo;.</p>
             <button
               type="button"
@@ -137,13 +137,13 @@ export default function ZeroCostLocalMapView({
                 setQueryInput("");
                 setActiveQuery("");
               }}
-              className="px-4 py-2 rounded-xl bg-muted border border-border text-xs font-black uppercase tracking-wider flat-press"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-muted border border-border text-xs font-black uppercase tracking-wider flat-press"
             >
               Mostra tutti
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {filteredShops.map((shop) => {
               const review = userReviewsMap.get(shop.place_id) || null;
               const wishlisted = isInWishlist(shop.place_id);
@@ -155,13 +155,14 @@ export default function ZeroCostLocalMapView({
                   : null;
               const walkMin = distKm !== null ? estimateTravelTime(distKm, "walking") : null;
               const driveMin = distKm !== null ? estimateTravelTime(distKm, "driving") : null;
+              const shopLabel = formatShopName(shop);
 
               return (
                 <article
                   key={shop.place_id}
-                  className="bg-card p-5 rounded-3xl border border-border shadow-flat flex flex-col justify-between gap-4"
+                  className="bg-card p-3.5 sm:p-5 rounded-3xl border border-border shadow-flat flex flex-col justify-between gap-3 sm:gap-4"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-1.5 sm:space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       {review && score !== null && level ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
@@ -178,8 +179,8 @@ export default function ZeroCostLocalMapView({
                       )}
                     </div>
 
-                    <h2 className="text-lg font-black text-foreground leading-tight">
-                      {formatShopName(shop)}
+                    <h2 className="text-base sm:text-lg font-black text-foreground leading-tight">
+                      {shopLabel}
                     </h2>
                     <p className="text-xs text-muted-foreground font-medium">
                       {shop.address || formatShopStreetAddress(shop)}
@@ -206,38 +207,38 @@ export default function ZeroCostLocalMapView({
                     )}
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setModalShop(shop)}
-                        className="py-2.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5"
-                      >
-                        <Star className="size-3.5" />
-                        {review ? "Modifica" : "Valuta"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void onToggleWishlist(shop)}
-                        className={`py-2.5 px-3 rounded-xl border text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5 ${
-                          wishlisted
-                            ? "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300"
-                            : "bg-card hover:bg-muted border-border text-foreground"
-                        }`}
-                      >
-                        <Bookmark className={`size-3.5 ${wishlisted ? "fill-current" : ""}`} />
-                        {wishlisted ? "Salvato" : "Wishlist"}
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalShop(shop)}
+                      className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-wider shadow-flat flat-press inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Star className="size-3.5 shrink-0" />
+                      {review ? "Modifica" : "Valuta"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void onToggleWishlist(shop)}
+                      className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl border text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5 ${
+                        wishlisted
+                          ? "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300"
+                          : "bg-card hover:bg-muted border-border text-foreground"
+                      }`}
+                    >
+                      <Bookmark className={`size-3.5 shrink-0 ${wishlisted ? "fill-current" : ""}`} />
+                      {wishlisted ? "Salvato" : "Wishlist"}
+                    </button>
 
                     {shop.latitude !== null && shop.longitude !== null && (
                       <a
                         href={getGoogleMapsDeepLink(shop.latitude, shop.longitude)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full py-2 px-3 rounded-xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary flex items-center justify-center gap-1.5 flat-press"
+                        aria-label={`Apri ${shopLabel} in Google Maps`}
+                        className="size-11 sm:w-auto sm:h-11 sm:px-3 rounded-xl bg-muted/60 hover:bg-muted border border-border text-[11px] uppercase tracking-wider font-black text-primary inline-flex items-center justify-center gap-1.5 flat-press shrink-0"
                       >
-                        Apri in Google Maps <ExternalLink className="size-3.5" />
+                        <span className="hidden sm:inline">Maps</span>
+                        <ExternalLink className="size-4 sm:size-3.5 shrink-0" />
                       </a>
                     )}
                   </div>
@@ -249,7 +250,7 @@ export default function ZeroCostLocalMapView({
 
         <nav
           aria-label="Collegamenti legali e consensi"
-          className="bg-card rounded-3xl border border-border shadow-flat px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+          className="bg-card rounded-3xl border border-border shadow-flat px-3.5 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-2.5"
         >
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
             <ShieldCheck className="size-4 text-primary shrink-0" />
@@ -265,7 +266,7 @@ export default function ZeroCostLocalMapView({
               <Link
                 key={item.href}
                 href={item.href}
-                className="min-h-[36px] px-3 py-1.5 rounded-xl border bg-muted/50 hover:bg-primary/10 text-foreground hover:text-primary border-border hover:border-primary/30 text-[11px] font-black uppercase tracking-wider text-center inline-flex items-center justify-center transition-colors flat-press"
+                className="min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-xl border bg-muted/50 hover:bg-primary/10 text-foreground hover:text-primary border-border hover:border-primary/30 text-[11px] font-black uppercase tracking-wider text-center inline-flex items-center justify-center transition-colors flat-press"
               >
                 {item.label}
               </Link>

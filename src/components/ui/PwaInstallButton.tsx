@@ -36,7 +36,7 @@ export function PwaInstallButton({ variant = "topbar" }: PwaInstallButtonProps) 
         type="button"
         onClick={handleClick}
         data-testid="profile-install-pwa-btn"
-        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5"
+        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-black uppercase tracking-wider flat-press inline-flex items-center justify-center gap-1.5"
       >
         <Download className="size-3.5 text-primary shrink-0" />
         <span>Installa app sul dispositivo</span>
@@ -51,7 +51,7 @@ export function PwaInstallButton({ variant = "topbar" }: PwaInstallButtonProps) 
       data-testid="topbar-install-pwa-btn"
       aria-label="Installa applicazione"
       title="Installa app"
-      className="border size-9 rounded-xl transition-all flex items-center justify-center flat-press shadow-sm bg-card hover:bg-primary/10 text-foreground hover:text-primary border-border hover:border-primary/50"
+      className="border size-11 sm:size-9 rounded-xl transition-all flex items-center justify-center flat-press shadow-sm bg-card hover:bg-primary/10 text-foreground hover:text-primary border-border hover:border-primary/50"
     >
       <Download className="size-4 text-primary" />
     </button>
