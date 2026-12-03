@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { ProfileInfoSection } from "@/components/profile/ProfileInfoSection";
 import { ProfileSubpageHeader } from "@/components/profile/ProfileSubpageHeader";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  title: "Supporto, Info e Documenti",
   description:
     "Contatti statici di supporto e accesso a Privacy Policy, Cookie & Storage Policy e Termini di Servizio di KebApps.",
-  alternates: {
-    canonical: "/profile/info",
+  path: "/profile/info",
+  ogDescription:
+    "Canali statici di assistenza e informative legali di KebApps.",
+  robots: {
+    index: false,
+    follow: true,
   },
-  openGraph: {
-    title: "KebApps",
-    description:
-      "Canali statici di assistenza e informative legali di KebApps.",
-    url: "/profile/info",
-  },
-};
+});
 
 export default function ProfileInfoPage() {
   return (

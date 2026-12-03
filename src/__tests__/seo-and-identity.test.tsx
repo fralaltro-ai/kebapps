@@ -18,11 +18,17 @@ import { metadata as cookieMetadata } from "@/app/cookie-policy/page";
 import { metadata as termsMetadata } from "@/app/terms/page";
 import { metadata as offlineMetadata } from "@/app/~offline/page";
 import HomePage from "@/app/page";
+import DiaryPage from "@/app/diary/page";
 import ProfileInfoPage from "@/app/profile/info/page";
 import PrivacyPolicyPage from "@/app/privacy-policy/page";
 import AppFooter from "@/components/layout/AppFooter";
 import JsonLd, { serializeJsonLd } from "@/components/seo/JsonLd";
+import { ToastProvider } from "@/context/ToastContext";
 import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  buildBreadcrumbJsonLd,
   buildSoftwareApplicationJsonLd,
   buildWebsiteJsonLd,
   getSiteUrl,
@@ -31,6 +37,7 @@ import {
 let mockFooterPathname = "/";
 vi.mock("next/navigation", () => ({
   usePathname: () => mockFooterPathname,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/font/google", () => ({
@@ -76,7 +83,7 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
     ).toBe(false);
   });
 
-  test("core routes are indexable, legal routes set noindex/follow, and /~offline sets noindex/nofollow", () => {
+  test("core routes are indexable, profile utility and legal routes set noindex/follow, and /~offline sets noindex/nofollow", () => {
     expect(layoutMetadata.robots).toMatchObject({ index: true, follow: true });
     expect(layoutMetadata.alternates?.canonical).toBe("/");
 
@@ -86,12 +93,18 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
       [diaryMetadata, "/diary"],
       [wishlistMetadata, "/wishlist"],
       [profileMetadata, "/profile"],
+    ] as const) {
+      expect(meta.alternates?.canonical).toBe(canonical);
+      expect(meta.robots).toBeUndefined();
+    }
+
+    for (const [utilityMeta, canonical] of [
       [profilePreferencesMetadata, "/profile/preferences"],
       [profileDataMetadata, "/profile/data"],
       [profileInfoMetadata, "/profile/info"],
     ] as const) {
-      expect(meta.alternates?.canonical).toBe(canonical);
-      expect(meta.robots).toBeUndefined();
+      expect(utilityMeta.alternates?.canonical).toBe(canonical);
+      expect(utilityMeta.robots).toEqual({ index: false, follow: true });
     }
 
     for (const legalMeta of [privacyMetadata, cookieMetadata, termsMetadata]) {
@@ -105,10 +118,20 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
     const siteUrl = "https://kebapps.app";
     const website = buildWebsiteJsonLd(siteUrl);
     const app = buildSoftwareApplicationJsonLd(siteUrl);
+    const breadcrumb = buildBreadcrumbJsonLd(siteUrl, [
+      { name: "Home", path: "/" },
+      { name: "Mappa Kebab", path: "/map" },
+    ]);
 
     expect(website["@type"]).toBe("WebSite");
     expect(app["@type"]).toBe("SoftwareApplication");
     expect(app).not.toHaveProperty("aggregateRating");
+    expect(app.featureList.length).toBeGreaterThanOrEqual(4);
+    expect(breadcrumb["@type"]).toBe("BreadcrumbList");
+    expect(breadcrumb.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Mappa Kebab", item: `${siteUrl}/map` },
+    ]);
 
     const serialized = serializeJsonLd({ html: "<script>alert(1)</script>" });
     expect(serialized).not.toContain("<");
@@ -118,6 +141,27 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
     const script = container.querySelector('script[type="application/ld+json"]');
     expect(script).not.toBeNull();
     expect(script?.textContent).toContain("https://schema.org");
+  });
+
+  test("public/_headers sends X-Robots-Tag: noindex for /_next/static/* while robots.ts keeps assets crawlable", () => {
+    const headersFile = fs.readFileSync(path.join(ROOT, "public/_headers"), "utf8");
+    expect(headersFile).toMatch(/\/_next\/static\/\*\s+Cache-Control:[^\n]+\n\s+X-Robots-Tag:\s*noindex/);
+
+    const config = robots();
+    const rules = Array.isArray(config.rules) ? config.rules[0] : config.rules;
+    expect(rules.disallow).not.toContain("/_next/");
+    expect(rules.disallow).not.toContain("/_next/static/");
+  });
+
+  test("DiaryPage renders h1 heading and BreadcrumbList JSON-LD immediately on initial SSR render", () => {
+    const { container, getByRole } = render(
+      <ToastProvider>
+        <DiaryPage />
+      </ToastProvider>
+    );
+    expect(getByRole("heading", { level: 1, name: "Diario Personale" })).toBeInTheDocument();
+    const jsonLd = container.querySelector('script[type="application/ld+json"]');
+    expect(jsonLd?.textContent).toContain("BreadcrumbList");
   });
 
   test("HomePage SSR renders JSON-LD scripts, omits redundant SEO footer/guide blocks, and links core sections", () => {
@@ -192,12 +236,16 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
     expect(license).toContain("Copyright (c) 2026 KebApps");
   });
 
-  test("all routes resolve title strictly to KebApps without page subtitles", () => {
-    expect(layoutMetadata.title).toBe("KebApps");
-    expect(layoutMetadata.applicationName).toBe("KebApps");
-    expect(layoutMetadata.appleWebApp).toMatchObject({ title: "KebApps" });
+  test("all routes define unique page titles while keeping KebApps PWA identity and full OpenGraph/Twitter tags", () => {
+    expect(layoutMetadata.title).toEqual({
+      default: DEFAULT_TITLE,
+      template: `%s | ${SITE_NAME}`,
+    });
+    expect(layoutMetadata.applicationName).toBe(SITE_NAME);
+    expect(layoutMetadata.appleWebApp).toMatchObject({ title: SITE_NAME });
 
-    for (const meta of [
+    const seenTitles = new Set<string>();
+    const pageMetasWithOg = [
       homeMetadata,
       mapMetadata,
       diaryMetadata,
@@ -209,9 +257,31 @@ describe("SEO, Sitemap, Robots & Public Identity", () => {
       privacyMetadata,
       cookieMetadata,
       termsMetadata,
-      offlineMetadata,
-    ]) {
-      expect(meta.title === undefined || meta.title === "KebApps").toBe(true);
+    ];
+
+    for (const meta of [...pageMetasWithOg, offlineMetadata]) {
+      const resolvedTitle =
+        typeof meta.title === "string"
+          ? meta.title
+          : meta.title && typeof meta.title === "object" && "absolute" in meta.title
+            ? meta.title.absolute
+            : "";
+      expect(resolvedTitle.length).toBeGreaterThan(0);
+      expect(seenTitles.has(resolvedTitle)).toBe(false);
+      seenTitles.add(resolvedTitle);
+    }
+
+    for (const meta of pageMetasWithOg) {
+      expect(meta.openGraph).toMatchObject({
+        siteName: SITE_NAME,
+        locale: "it_IT",
+        type: "website",
+        images: [DEFAULT_OG_IMAGE],
+      });
+      expect(meta.twitter).toMatchObject({
+        card: "summary_large_image",
+        images: [DEFAULT_OG_IMAGE.url],
+      });
     }
   });
 

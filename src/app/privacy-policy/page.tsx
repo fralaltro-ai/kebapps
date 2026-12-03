@@ -4,22 +4,19 @@ import { Metadata } from "next";
 import LegalContent from "@/components/ui/LegalContent";
 import { ControllerIdentityNotice } from "@/components/legal/ControllerIdentityNotice";
 import { PRIVACY_POLICY as content } from "@/lib/docs-generated";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  description: "Informativa sulla privacy e architettura 100% local-first di KebApps: zero account, zero database remoti e dati solo sul tuo dispositivo.",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Privacy Policy",
+  description:
+    "Informativa sulla privacy e architettura 100% local-first di KebApps: zero account, zero database remoti e dati solo sul tuo dispositivo.",
+  path: "/privacy-policy",
+  ogDescription: "Informativa sulla privacy e architettura local-first di KebApps.",
   robots: {
     index: false,
     follow: true,
   },
-  alternates: {
-    canonical: "/privacy-policy",
-  },
-  openGraph: {
-    title: "KebApps",
-    description: "Informativa sulla privacy e architettura local-first di KebApps.",
-    url: "/privacy-policy",
-  },
-};
+});
 
 export default function PrivacyPolicyPage() {
   return (

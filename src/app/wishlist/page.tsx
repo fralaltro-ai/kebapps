@@ -1,25 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
+import JsonLd from "@/components/seo/JsonLd";
+import { buildBreadcrumbJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/seo";
 import WishlistClient from "./WishlistClient";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  title: "Wishlist Kebab Offline",
   description:
     "Organizza la lista desideri dei locali che vendono kebab da provare con note personali, ordinamento per distanza GPS 100% offline e conversione immediata nel Diario.",
-  alternates: {
-    canonical: "/wishlist",
-  },
-  openGraph: {
-    title: "KebApps",
-    description:
-      "Lista desideri offline per kebabbari e locali da provare con calcolo distanza Haversine sul dispositivo.",
-    url: "/wishlist",
-  },
-};
+  path: "/wishlist",
+  ogDescription:
+    "Lista desideri offline per kebabbari e locali da provare con calcolo distanza Haversine sul dispositivo.",
+});
 
 export default function WishlistPage() {
+  const siteUrl = getSiteUrl();
+
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-4 sm:pb-6 space-y-3.5 sm:space-y-6 animate-in fade-in duration-500 font-quicksand">
+      <JsonLd
+        data={buildBreadcrumbJsonLd(siteUrl, [
+          { name: "Home", path: "/" },
+          { name: "Wishlist", path: "/wishlist" },
+        ])}
+      />
       <WishlistClient />
 
       <section

@@ -15,7 +15,7 @@ const PUBLIC_ROUTES: Array<{
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
-  const lastModified = new Date("2026-11-24T00:00:00.000Z");
+  const lastModified = new Date("2026-12-03T00:00:00.000Z");
 
   return PUBLIC_ROUTES.map((route) => ({
     url: route.path === "/" ? siteUrl : `${siteUrl}${route.path}`,

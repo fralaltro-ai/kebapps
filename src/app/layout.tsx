@@ -17,7 +17,7 @@ import { ToastProvider } from "@/context/ToastContext";
 import SplashScreen from "@/components/SplashScreen";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { getSiteUrl } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME, getSiteUrl } from "@/lib/seo";
 
 const siteUrl = getSiteUrl();
 const rawGoogleSiteVerification = (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "").trim();
@@ -30,8 +30,11 @@ const googleSiteVerification =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  applicationName: "KebApps",
-  title: "KebApps",
+  applicationName: SITE_NAME,
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
   description:
     "Trova i migliori locali che vendono kebab vicino a te sulla mappa interattiva, salva le tue valutazioni su carne, pane e salse nel diario personale e gestisci la wishlist kebab offline senza account.",
   keywords: [
@@ -77,17 +80,14 @@ export const metadata: Metadata = {
     copyright: "Copyright (c) 2026 KebApps - MIT License",
   },
   openGraph: {
-    title: "KebApps",
+    title: DEFAULT_TITLE,
     description:
       "Scopri i locali che vendono kebab vicino a te sulla mappa, annota voti nel diario personale delle degustazioni e organizza la tua wishlist kebab offline.",
     url: "/",
-    siteName: "KebApps",
+    siteName: SITE_NAME,
     images: [
       {
-        url: "/opengraph-image.png",
-        width: 512,
-        height: 512,
-        alt: "KebApps",
+        ...DEFAULT_OG_IMAGE,
       },
     ],
     locale: "it_IT",
@@ -95,10 +95,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "KebApps",
+    title: DEFAULT_TITLE,
     description:
       "Trova locali che vendono kebab sulla mappa, salva voti nel diario personale e gestisci la tua wishlist kebab local-first.",
-    images: ["/opengraph-image.png"],
+    images: [DEFAULT_OG_IMAGE.url],
   },
   ...(googleSiteVerification
     ? { verification: { google: googleSiteVerification } }

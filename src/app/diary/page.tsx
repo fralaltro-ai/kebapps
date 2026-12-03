@@ -1,25 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
+import JsonLd from "@/components/seo/JsonLd";
+import { buildBreadcrumbJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/seo";
 import DiaryClient from "./DiaryClient";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  title: "Diario Kebab e Kebab Index",
   description:
     "Registra i tuoi voti su carne, pane, salse, qualità/prezzo e location nel diario kebab personale di KebApps. Dati salvati solo sul tuo dispositivo con calcolo del Kebab Index.",
-  alternates: {
-    canonical: "/diary",
-  },
-  openGraph: {
-    title: "KebApps",
-    description:
-      "Valuta i migliori kebab e conserva le tue recensioni private in locale sul dispositivo.",
-    url: "/diary",
-  },
-};
+  path: "/diary",
+  ogDescription:
+    "Valuta i migliori kebab e conserva le tue recensioni private in locale sul dispositivo.",
+});
 
 export default function DiaryPage() {
+  const siteUrl = getSiteUrl();
+
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-4 sm:pb-6 space-y-3.5 sm:space-y-6 animate-in fade-in duration-500 font-quicksand">
+      <JsonLd
+        data={buildBreadcrumbJsonLd(siteUrl, [
+          { name: "Home", path: "/" },
+          { name: "Diario Personale", path: "/diary" },
+        ])}
+      />
       <DiaryClient />
 
       <section

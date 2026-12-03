@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import ProfilePreferencesClient from "@/components/profile/ProfilePreferencesClient";
 import { ProfileSubpageHeader } from "@/components/profile/ProfileSubpageHeader";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  title: "Tema e Consensi Dispositivo",
   description:
     "Scegli il tema Chiaro, Scuro o Sistema e gestisci i consensi preventivi per Google Maps e Geolocalizzazione GPS su KebApps.",
-  alternates: {
-    canonical: "/profile/preferences",
+  path: "/profile/preferences",
+  ogDescription:
+    "Preferenze aspetto e controllo granulare dei consensi Google Maps e GPS.",
+  robots: {
+    index: false,
+    follow: true,
   },
-  openGraph: {
-    title: "KebApps",
-    description:
-      "Preferenze aspetto e controllo granulare dei consensi Google Maps e GPS.",
-    url: "/profile/preferences",
-  },
-};
+});
 
 export default function ProfilePreferencesPage() {
   return (

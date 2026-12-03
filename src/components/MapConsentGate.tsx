@@ -22,7 +22,12 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
 
   // Verifica stato iniziale del consenso (evita flash del modal di consenso)
   if (status === "checking") {
-    return <MapLoadingScreen />;
+    return (
+      <MapLoadingScreen
+        title="Mappa Kebab Interattiva"
+        subtitle="Trova locali che vendono kebab vicino a te con ricerca On-Submit, salvataggio locale in Diario o Wishlist e consenso preventivo."
+      />
+    );
   }
 
   // Consenso già dato: renderizzare la mappa
@@ -139,6 +144,10 @@ export default function MapConsentGate({ children }: MapConsentGateProps) {
               </p>
             </div>
           </div>
+
+          <p className="text-xs sm:text-sm text-foreground mb-2 sm:mb-2.5 leading-relaxed font-semibold">
+            Trova locali che vendono kebab e kebabbari nella tua zona con ricerca On-Submit e salvali in locale nel Diario o nella Wishlist.
+          </p>
 
           <p className="text-xs sm:text-sm text-foreground mb-2.5 sm:mb-3 leading-relaxed font-medium">
             La mappa interattiva utilizza <strong>Google Maps</strong> e la protezione anti-bot{" "}

@@ -4,22 +4,20 @@ import { Metadata } from "next";
 import LegalContent from "@/components/ui/LegalContent";
 import { ControllerIdentityNotice } from "@/components/legal/ControllerIdentityNotice";
 import { COOKIE_POLICY as content } from "@/lib/docs-generated";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  description: "Informativa su storage locale IndexedDB, cookie tecnici di terze parti e consensi preventivi su KebApps.",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Cookie Policy",
+  description:
+    "Informativa su storage locale IndexedDB, cookie tecnici di terze parti e consensi preventivi su KebApps.",
+  path: "/cookie-policy",
+  ogDescription:
+    "Informativa su storage locale, cookie tecnici di terze parti e consensi di KebApps.",
   robots: {
     index: false,
     follow: true,
   },
-  alternates: {
-    canonical: "/cookie-policy",
-  },
-  openGraph: {
-    title: "KebApps",
-    description: "Informativa su storage locale, cookie tecnici di terze parti e consensi di KebApps.",
-    url: "/cookie-policy",
-  },
-};
+});
 
 export default function CookiePolicyPage() {
   return (

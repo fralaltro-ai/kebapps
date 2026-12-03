@@ -36,18 +36,20 @@ export default function OnboardingModal() {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
 
+  const isHomeRoute = pathname === "/";
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (hasSeenOnboarding()) return;
+    if (!isHomeRoute || hasSeenOnboarding()) return;
 
     const timer = setTimeout(() => {
       setShow(true);
     }, ONBOARDING_DELAY_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isHomeRoute]);
 
   useEffect(() => {
     if (!show) return;
@@ -71,11 +73,7 @@ export default function OnboardingModal() {
     setShow(false);
   };
 
-  // Prevent showing the onboarding on dedicated legal info routes
-  const LEGAL_ROUTES = ["/privacy-policy", "/cookie-policy", "/terms"];
-  const isPublicRoute = pathname ? LEGAL_ROUTES.includes(pathname) : false;
-
-  if (!show || !mounted || isPublicRoute) return null;
+  if (!show || !mounted || !isHomeRoute) return null;
 
   const modal = (
     <div

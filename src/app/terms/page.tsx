@@ -4,22 +4,19 @@ import { Metadata } from "next";
 import LegalContent from "@/components/ui/LegalContent";
 import { ControllerIdentityNotice } from "@/components/legal/ControllerIdentityNotice";
 import { TERMS_OF_SERVICE as content } from "@/lib/docs-generated";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  description: "Termini di Servizio dello strumento personale offline-first KebApps, licenza MIT e note sui dati Google Maps Platform.",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Termini di Servizio",
+  description:
+    "Termini di Servizio dello strumento personale offline-first KebApps, licenza MIT e note sui dati Google Maps Platform.",
+  path: "/terms",
+  ogDescription: "Termini di Servizio dello strumento personale offline-first KebApps.",
   robots: {
     index: false,
     follow: true,
   },
-  alternates: {
-    canonical: "/terms",
-  },
-  openGraph: {
-    title: "KebApps",
-    description: "Termini di Servizio dello strumento personale offline-first KebApps.",
-    url: "/terms",
-  },
-};
+});
 
 export default function TermsPage() {
   return (

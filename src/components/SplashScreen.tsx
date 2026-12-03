@@ -2,31 +2,37 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { isStandalone } from "@/lib/pwa-utils";
 
 export default function SplashScreen() {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
 
   useEffect(() => {
-    // Start fade out after 1.5s
-    const timer = setTimeout(() => {
-      setIsAnimatingOut(true);
-      // Wait for fade out animation to finish before unmounting (500ms)
-      setTimeout(() => {
-        setIsVisible(false);
-      }, 500);
-    }, 1500);
+    if (!isStandalone()) return;
 
-    return () => clearTimeout(timer);
+    setIsVisible(true);
+    let unmountTimer: ReturnType<typeof setTimeout> | undefined;
+    const fadeTimer = setTimeout(() => {
+      setIsAnimatingOut(true);
+      unmountTimer = setTimeout(() => {
+        setIsVisible(false);
+      }, 300);
+    }, 700);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      if (unmountTimer) clearTimeout(unmountTimer);
+    };
   }, []);
 
   if (!isVisible) return null;
 
   return (
     <div 
-      className={`fixed inset-0 z-[9999] bg-background flex flex-col items-center justify-center transition-opacity duration-500 ease-in-out ${isAnimatingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'}`}
+      className={`fixed inset-0 z-[9999] bg-background flex flex-col items-center justify-center transition-opacity duration-300 ease-in-out ${isAnimatingOut ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'}`}
     >
-      <div className="flex flex-col items-center gap-6 animate-in fade-in zoom-in-95 duration-700 ease-out">
+      <div className="flex flex-col items-center gap-6 animate-in fade-in zoom-in-95 duration-500 ease-out">
         <div className="size-24 flex items-center justify-center">
           <Image 
             src="/logo.svg" 

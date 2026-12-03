@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import ProfileDataClient from "@/components/profile/ProfileDataClient";
 import { ProfileSubpageHeader } from "@/components/profile/ProfileSubpageHeader";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  title: "Dati Locali, Backup JSON e Reset",
   description:
     "Visualizza lo spazio occupato in IndexedDB, esporta o importa i tuoi dati in Backup JSON o esegui il reset completo sul dispositivo.",
-  alternates: {
-    canonical: "/profile/data",
+  path: "/profile/data",
+  ogDescription:
+    "Esportazione, importazione e cancellazione integrale dei dati locali di KebApps.",
+  robots: {
+    index: false,
+    follow: true,
   },
-  openGraph: {
-    title: "KebApps",
-    description:
-      "Esportazione, importazione e cancellazione integrale dei dati locali di KebApps.",
-    url: "/profile/data",
-  },
-};
+});
 
 export default function ProfileDataPage() {
   return (

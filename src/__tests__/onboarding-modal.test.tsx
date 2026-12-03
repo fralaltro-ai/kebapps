@@ -64,13 +64,16 @@ describe("OnboardingModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("does not render on legal policy routes", () => {
-    mockPathname = "/privacy-policy";
-    render(<OnboardingModal />);
-    act(() => {
-      vi.advanceTimersByTime(1200);
-    });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  it("does not render on legal policy routes or non-home app routes", () => {
+    for (const route of ["/privacy-policy", "/map", "/diary", "/wishlist", "/profile"]) {
+      mockPathname = route;
+      const { unmount } = render(<OnboardingModal />);
+      act(() => {
+        vi.advanceTimersByTime(1200);
+      });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("sets kebapp_onboarding_seen and closes when the CTA is clicked", () => {

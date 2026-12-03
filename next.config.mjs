@@ -48,6 +48,12 @@ const nextConfig = {
             ],
         },
         {
+            source: '/_next/static/:path*',
+            headers: [
+                { key: 'X-Robots-Tag', value: 'noindex' },
+            ],
+        },
+        {
             source: '/',
             headers: [
                 { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },

@@ -64,8 +64,47 @@ function getDiaryMapsUrl(entry: DiaryEntry): string {
   return getGoogleMapsPlaceLink(q, entry.place_id, entry.latitude, entry.longitude);
 }
 
-function DiaryPageContent() {
+function DiaryQuerySync({
+  entries,
+  onOpenNew,
+  onOpenEdit,
+}: {
+  entries: DiaryEntry[];
+  onOpenNew: () => void;
+  onOpenEdit: (entry: DiaryEntry) => void;
+}) {
   const searchParams = useSearchParams();
+  const processedParamRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const action = searchParams.get("action");
+    const editPlaceId = searchParams.get("editPlaceId");
+    if (!action && !editPlaceId) {
+      processedParamRef.current = null;
+      return;
+    }
+    const paramKey = `${action}:${editPlaceId}`;
+    if (processedParamRef.current === paramKey) {
+      return;
+    }
+    if (action === "new") {
+      processedParamRef.current = paramKey;
+      onOpenNew();
+      return;
+    }
+    if (editPlaceId && entries.length > 0) {
+      const target = entries.find((e) => e.place_id === editPlaceId);
+      if (target) {
+        processedParamRef.current = paramKey;
+        onOpenEdit(target);
+      }
+    }
+  }, [searchParams, entries, onOpenNew, onOpenEdit]);
+
+  return null;
+}
+
+export default function DiaryClient() {
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
@@ -98,34 +137,15 @@ function DiaryPageContent() {
     return () => window.removeEventListener("kebapps:local-data-changed", handleSync);
   }, [loadDiary]);
 
-  const processedParamRef = useRef<string | null>(null);
+  const handleOpenCreateFromQuery = useCallback(() => {
+    setModalInitialData(null);
+    setIsModalOpen(true);
+  }, []);
 
-  useEffect(() => {
-    const action = searchParams.get("action");
-    const editPlaceId = searchParams.get("editPlaceId");
-    if (!action && !editPlaceId) {
-      processedParamRef.current = null;
-      return;
-    }
-    const paramKey = `${action}:${editPlaceId}`;
-    if (processedParamRef.current === paramKey) {
-      return;
-    }
-    if (action === "new") {
-      processedParamRef.current = paramKey;
-      setModalInitialData(null);
-      setIsModalOpen(true);
-      return;
-    }
-    if (editPlaceId && entries.length > 0) {
-      const target = entries.find((e) => e.place_id === editPlaceId);
-      if (target) {
-        processedParamRef.current = paramKey;
-        setModalInitialData(target);
-        setIsModalOpen(true);
-      }
-    }
-  }, [searchParams, entries]);
+  const handleOpenEditFromQuery = useCallback((entry: DiaryEntry) => {
+    setModalInitialData(entry);
+    setIsModalOpen(true);
+  }, []);
 
   useEffect(() => {
     if (confirmDeleteId === null) return;
@@ -200,6 +220,13 @@ function DiaryPageContent() {
 
   return (
     <div className="space-y-3.5 sm:space-y-6">
+      <Suspense fallback={null}>
+        <DiaryQuerySync
+          entries={entries}
+          onOpenNew={handleOpenCreateFromQuery}
+          onOpenEdit={handleOpenEditFromQuery}
+        />
+      </Suspense>
       {/* Header */}
       <section className="bg-card p-4 sm:p-6 rounded-3xl border border-border shadow-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-3 sm:gap-4">
@@ -535,19 +562,5 @@ function DiaryPageContent() {
         }}
       />
     </div>
-  );
-}
-
-export default function DiaryClient() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[calc(100vh-4rem)] bg-background">
-          <div className="w-16 h-1 bg-muted overflow-hidden rounded-full" />
-        </div>
-      }
-    >
-      <DiaryPageContent />
-    </Suspense>
   );
 }
