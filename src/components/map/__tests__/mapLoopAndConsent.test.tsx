@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, cleanup, fireEvent, act, renderHook } from "@testing-library/react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ToastProvider } from "@/context/ToastContext";
-import { resetLocalDbAdapterForTests, upsertMapCacheEntries, getMapCacheEntries } from "@/lib/local-storage/db";
+import { resetLocalDbAdapterForTests, upsertMapCacheEntries, getMapCacheEntries, upsertDiaryEntry } from "@/lib/local-storage/db";
 import { clearMemoryShopCache } from "@/hooks/useShopCache";
 import { clearMapSession, useMapSession } from "@/hooks/useMapSession";
 import { GPS_CONSENT_KEY, useGpsConsent } from "@/hooks/useGpsConsent";
@@ -1091,5 +1091,106 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
 
     expect(screen.queryByText("Caricamento locali...")).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/shops?"))).toBe(true);
+  });
+
+  it("preserves Diary label when /api/shops returns null name and adapts pin density from compact (z14) to normal (z16)", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
+    await upsertDiaryEntry({
+      place_id: "ChIJ_diary_kebab_1",
+      shop_label: "Sultan Kebab",
+      city: "Milano",
+      country: "Italia",
+      latitude: 45.465,
+      longitude: 9.191,
+      coords_expires_at: null,
+      score_meat: 5,
+      score_bread: 4,
+      score_sauces: 5,
+      score_value: 4,
+      score_location: 4,
+      note: "Ottimo",
+    });
+
+    const markerContainers: HTMLElement[] = [];
+    const markerClickListeners = new Map<unknown, () => void>();
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+        marker: {
+          AdvancedMarkerElement: class {
+            constructor(opts: { content?: HTMLElement }) {
+              if (opts?.content) {
+                markerContainers.push(opts.content);
+                document.body.appendChild(opts.content);
+              }
+            }
+            addEventListener(ev: string, fn: () => void) {
+              if (ev === "gmp-click") markerClickListeners.set(this, fn);
+            }
+            removeEventListener() {}
+            set map(_v: unknown) {}
+          },
+        },
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        shops: [
+          {
+            place_id: "ChIJ_diary_kebab_1",
+            name: null,
+            latitude: 45.465,
+            longitude: 9.191,
+            data_source: "google",
+          },
+        ],
+        source: "google",
+        saturated: false,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+      await Promise.resolve();
+    });
+
+    const pinEl = screen.getByRole("button", { name: "Locale visitato nel diario: Sultan Kebab" });
+    expect(pinEl).toHaveAttribute("data-pin-status", "visited");
+    expect(pinEl).toHaveAttribute("data-pin-density", "compact");
+    expect(pinEl).toHaveAttribute("data-pin-size", "36");
+
+    // Zoom in to 16 -> onIdle updates density to normal
+    mockCurrentZoom = 16;
+    await act(async () => {
+      mockOnIdleProp?.();
+      vi.advanceTimersByTime(700);
+      await Promise.resolve();
+    });
+
+    expect(pinEl).toHaveAttribute("data-pin-density", "normal");
+    expect(pinEl).toHaveAttribute("data-pin-size", "42");
+
+    // Clicking the marker opens ShopInfoCard with preserved Diary label AND Google attribution
+    await act(async () => {
+      const firstClickHandler = Array.from(markerClickListeners.values())[0];
+      firstClickHandler?.();
+      await Promise.resolve();
+    });
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Sultan Kebab");
+    expect(dialog.querySelector('img[src*="google_on_"]')).not.toBeNull();
   });
 });

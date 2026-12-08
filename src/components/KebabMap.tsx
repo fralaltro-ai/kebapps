@@ -643,12 +643,14 @@ function InteractiveGoogleKebabMap({
   }, [hasValidParams, resolveInitialFix, scheduleProgrammaticCenterFallback]);
 
   const [zoom] = useState(() => getMapSession().zoom || 14);
+  const [displayZoom, setDisplayZoom] = useState<number>(zoom);
 
   useEffect(() => {
     if (map && hasValidParams) {
       const lat = parseFloat(paramLat!);
       const lng = parseFloat(paramLng!);
       isInitialCenterSet.current = true;
+      setDisplayZoom(17);
       map.moveCamera({ center: { lat, lng }, zoom: 17 });
     }
   }, [map, hasValidParams, paramLat, paramLng]);
@@ -827,6 +829,7 @@ function InteractiveGoogleKebabMap({
 
       resolveInitialFix();
       const targetZoom = Math.max(MIN_MAP_ZOOM, zoomLevel);
+      setDisplayZoom((prev) => (prev === targetZoom ? prev : targetZoom));
 
       if (areaIdleFallbackRef.current) {
         clearTimeout(areaIdleFallbackRef.current);
@@ -1888,6 +1891,11 @@ function InteractiveGoogleKebabMap({
         saveMapSession({ lat: currentCenter.lat(), lng: currentCenter.lng() }, currentZoom);
       }
       
+      if (currentZoom !== undefined) {
+        const roundedZoom = Math.max(MIN_MAP_ZOOM, Math.round(currentZoom));
+        setDisplayZoom((prev) => (prev === roundedZoom ? prev : roundedZoom));
+      }
+
       if (currentZoom !== undefined && currentZoom < MIN_MAP_ZOOM) {
         activeMap.setZoom(MIN_MAP_ZOOM);
         return;
@@ -1990,8 +1998,31 @@ function InteractiveGoogleKebabMap({
         }
       });
     }
-    return mergeShopsById(personalExtras, shops);
+    const merged = mergeShopsById(personalExtras, shops);
+    return merged.map((shop) => {
+      const review = userReviewsMap?.get(shop.place_id);
+      const wishlist = userWishlistMap?.get(shop.place_id);
+      const resolvedName =
+        review?.shop_label?.trim() || wishlist?.shop_label?.trim() || shop.name;
+      const resolvedCity = shop.city ?? review?.city ?? null;
+      const resolvedCountry = shop.country ?? review?.country ?? null;
+      if (
+        resolvedName === shop.name &&
+        resolvedCity === shop.city &&
+        resolvedCountry === shop.country
+      ) {
+        return shop;
+      }
+      return {
+        ...shop,
+        name: resolvedName,
+        city: resolvedCity,
+        country: resolvedCountry,
+      };
+    });
   }, [shops, userReviewsMap, userWishlistMap]);
+
+  const pinDensity = displayZoom <= 14 ? "compact" : "normal";
 
   return (
     <div className="relative w-full h-full">
@@ -2084,6 +2115,12 @@ function InteractiveGoogleKebabMap({
                   personalRating={personalRating}
                   inWishlist={inWishlist}
                   isSelected={isSelected}
+                  density={pinDensity}
+                  shopLabel={
+                    existingReview?.shop_label ??
+                    userWishlistMap?.get(shop.place_id)?.shop_label ??
+                    shop.name
+                  }
                 />
               </KebabAdvancedMarker>
             );

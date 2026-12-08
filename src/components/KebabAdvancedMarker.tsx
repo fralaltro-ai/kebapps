@@ -65,11 +65,15 @@ const KebabAdvancedMarker = ({
         div.style.width = "0px";
         div.style.height = "0px";
         div.style.overflow = "visible";
+        div.style.display = "block";
       } else {
-        div.style.width = "48px";
-        div.style.height = "48px";
+        div.style.width = "44px";
+        div.style.height = "44px";
+        div.style.display = "flex";
+        div.style.alignItems = "flex-end";
+        div.style.justifyContent = "center";
+        div.style.overflow = "visible";
       }
-      div.style.display = "block";
       div.style.position = "relative";
       div.style.cursor = clickable ? "pointer" : "default";
       div.style.userSelect = "none";
