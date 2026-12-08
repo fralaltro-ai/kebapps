@@ -120,6 +120,7 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     if (prevApiKey === undefined) {
       delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -234,7 +235,7 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     expect(shopsCallsAfter).toHaveLength(1);
   });
 
-  it("does NOT refetch /api/shops on micro-pan within quantized 0.005° grid, and fetches when panning outside visible bounds", async () => {
+  it("does NOT refetch /api/shops on medium pan within expanded quantized region, and fetches when panning outside it", async () => {
     localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
     (window as unknown as { google: unknown }).google = {
       maps: {
@@ -283,21 +284,21 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // Small pan (+0.003 deg) stays inside the 0.005° quantized grid buffer -> no refetch
-    mockCurrentCenter = { lat: 45.4642 + 0.003, lng: 9.19 + 0.003 };
+    // Medium pan (+0.025 deg) stays inside the widened cached bounds -> no refetch
+    mockCurrentCenter = { lat: 45.4642 + 0.025, lng: 9.19 + 0.025 };
     await act(async () => {
       mockOnIdleProp?.();
       vi.advanceTimersByTime(1000);
       await Promise.resolve();
     });
 
-    const shopsCallsMicro = fetchMock.mock.calls.filter((c) =>
+    const shopsCallsMedium = fetchMock.mock.calls.filter((c) =>
       String(c[0]).startsWith("/api/shops")
     );
-    expect(shopsCallsMicro).toHaveLength(1);
+    expect(shopsCallsMedium).toHaveLength(1);
 
-    // Large pan outside visible bounds (+0.025 deg) fetches new region (no 9x prefetch)
-    mockCurrentCenter = { lat: 45.4642 + 0.025, lng: 9.19 + 0.025 };
+    // Large pan outside expanded bounds (+0.08 deg) fetches new region
+    mockCurrentCenter = { lat: 45.4642 + 0.08, lng: 9.19 + 0.08 };
     await act(async () => {
       mockOnIdleProp?.();
       vi.advanceTimersByTime(1000);
@@ -603,5 +604,492 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     );
     expect(screen.getByText("Vista Zero-Cost Diretta")).toBeInTheDocument();
     expect(localStorage.getItem(MAPS_CONSENT_KEY)).toBeNull();
+  });
+
+  it("unlocks interactive map immediately on load with cached pins while live fetch completes in background", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
+    await upsertMapCacheEntries([{ place_id: "cached_pin_1", latitude: 45.465, longitude: 9.191 }]);
+
+    const markerPositions: Array<{ lat: number; lng: number }> = [];
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+        marker: {
+          AdvancedMarkerElement: class {
+            constructor(opts: { position: { lat: number; lng: number } }) {
+              markerPositions.push(opts.position);
+            }
+            addEventListener() {}
+            removeEventListener() {}
+            set map(_v: unknown) {}
+          },
+        },
+      },
+    };
+
+    let resolveFetch!: (value: unknown) => void;
+    const pendingFetch = new Promise((res) => {
+      resolveFetch = res;
+    });
+    const fetchMock = vi.fn().mockReturnValue(pendingFetch);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      vi.advanceTimersByTime(300);
+      await Promise.resolve();
+    });
+
+    const mapContainer = container.querySelector("[data-map-container]") as HTMLElement;
+    expect(mapContainer).not.toBeNull();
+    expect(mapContainer.className).not.toContain("pointer-events-none");
+    expect(mapContainer).not.toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("Ricerca locali in corso...")).not.toBeInTheDocument();
+    expect(screen.getByText("Ricerca kebab in zona...")).toBeInTheDocument();
+    expect(markerPositions.some((p) => p.lat === 45.465 && p.lng === 9.191)).toBe(true);
+
+    await act(async () => {
+      resolveFetch({
+        ok: true,
+        json: async () => ({
+          shops: [
+            { place_id: "live_pin_2", name: null, latitude: 45.467, longitude: 9.193, data_source: "google" },
+          ],
+          source: "google",
+          saturated: false,
+        }),
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText("Ricerca kebab in zona...")).not.toBeInTheDocument();
+    expect(markerPositions.some((p) => p.lat === 45.467 && p.lng === 9.193)).toBe(true);
+  });
+
+  it("loads /api/shops ONCE at GPS coordinates when initial GPS fix arrives via setCenter without onIdle firing", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("granted"));
+
+    let watchCb: ((pos: GeolocationPosition) => void) | null = null;
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: vi.fn(),
+        watchPosition: vi.fn((cb: (pos: GeolocationPosition) => void) => {
+          watchCb = cb;
+          return 1;
+        }),
+        clearWatch: vi.fn(),
+      },
+      configurable: true,
+    });
+
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        shops: [{ place_id: "gps_shop_1", name: null, latitude: 45.07, longitude: 7.68, data_source: "google" }],
+        source: "google",
+        saturated: false,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // GPS fix arrives at Torino (45.0703, 7.6869) — far from initial default center, no onIdle emitted
+    await act(async () => {
+      watchCb?.({
+        coords: { latitude: 45.0703, longitude: 7.6869 },
+      } as GeolocationPosition);
+      vi.advanceTimersByTime(300);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mockMapSetCenter).toHaveBeenCalledWith({ lat: 45.0703, lng: 7.6869 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const calledUrl = String(fetchMock.mock.calls[0][0]);
+    expect(calledUrl).toContain("/api/shops");
+    expect(calledUrl).toContain("northeastLat=45.1");
+  });
+
+  it("retries orderly when Turnstile cold-start returns empty token and surfaces recoverable retry banner if retries exhaust", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "real-turnstile-site-key";
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID = "TEST_PROD_MAP_ID";
+    // NODE_ENV is "test" in vitest, so use production stub so missing Turnstile returns ""
+    vi.stubEnv("NODE_ENV", "production");
+
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ shops: [], source: "google", saturated: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Phase 1: Turnstile fails initially, then becomes ready on retry
+    let turnstileShouldFail = true;
+    window.turnstile = {
+      render: vi.fn((_el, opts: { action?: string; callback?: (t: string) => void; "error-callback"?: () => void }) => {
+        if (opts.action === "shops_search") {
+          (window as unknown as { __shopsTurnstileOpts?: typeof opts }).__shopsTurnstileOpts = opts;
+          return "w-shops";
+        }
+        (window as unknown as { __geoTurnstileOpts?: typeof opts }).__geoTurnstileOpts = opts;
+        return "w-geo";
+      }) as unknown as NonNullable<Window["turnstile"]>["render"],
+      execute: vi.fn((widgetId: string) => {
+        const opts =
+          widgetId === "w-shops"
+            ? (window as unknown as {
+                __shopsTurnstileOpts?: { callback?: (t: string) => void; "error-callback"?: () => void };
+              }).__shopsTurnstileOpts
+            : (window as unknown as {
+                __geoTurnstileOpts?: { callback?: (t: string) => void; "error-callback"?: () => void };
+              }).__geoTurnstileOpts;
+        if (turnstileShouldFail) {
+          opts?.["error-callback"]?.();
+        } else {
+          opts?.callback?.("fresh-shops-token");
+        }
+      }) as unknown as NonNullable<Window["turnstile"]>["execute"],
+      reset: vi.fn() as unknown as NonNullable<Window["turnstile"]>["reset"],
+      remove: vi.fn() as unknown as NonNullable<Window["turnstile"]>["remove"],
+    };
+
+    const { unmount } = render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Now Turnstile recovers before scheduled 1500ms retry
+    turnstileShouldFail = false;
+    await act(async () => {
+      vi.advanceTimersByTime(1600);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // Phase 2: Turnstile remains permanently failing -> exhausts retries and shows recoverable banner
+    clearMemoryShopCache();
+    fetchMock.mockClear();
+    turnstileShouldFail = true;
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    // 1 initial attempt + 2 retries at 1500ms each
+    for (let step = 0; step < 6; step++) {
+      await act(async () => {
+        vi.advanceTimersByTime(1600);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    }
+
+    const errBanner = screen.getByTestId("shops-fetch-error");
+    expect(errBanner).toHaveTextContent(/Verifica anti-bot non pronta/i);
+
+    turnstileShouldFail = false;
+    await act(async () => {
+      fireEvent.click(errBanner.querySelector("button")!);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("shops-fetch-error")).not.toBeInTheDocument();
+  });
+
+  it("validates MapSearchBar length (<2), handles geocode 403/429/500/google_error/timeout without false fallback to /api/shops", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ shops: [], source: "google", saturated: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+      await Promise.resolve();
+    });
+
+    const input = screen.getByLabelText("Cerca luogo o indirizzo");
+    const form = input.closest("form")!;
+
+    // 1. Short query (< 2 chars) fails client-side with zero API calls
+    fetchMock.mockClear();
+    fireEvent.change(input, { target: { value: "a" } });
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/almeno 2 caratteri/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // 2. 403 on geocode-search triggers reset + single retry and succeeds
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 403 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [{ place_id: "ChIJ_crema", lat: "45.36", lon: "9.68", display_name: null }],
+          source: "google",
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ shops: [], source: "google", saturated: false }),
+      });
+
+    fireEvent.change(input, { target: { value: "Crema" } });
+    await act(async () => {
+      fireEvent.submit(form);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockMapMoveCamera).toHaveBeenCalledWith({ center: { lat: 45.36, lng: 9.68 }, zoom: 15 });
+    expect(fetchMock.mock.calls.filter((c) => String(c[0]).startsWith("/api/geocode-search"))).toHaveLength(2);
+
+    // Resolve pending focusArea fetch from Crema before testing Lodi
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // 3. Double 403 shows anti-bot error and NEVER falls back to /api/shops?q=
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValue({ ok: false, status: 403 });
+    fireEvent.change(input, { target: { value: "Lodi" } });
+    await act(async () => {
+      fireEvent.submit(form);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Verifica anti-bot non riuscita/i);
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/api/shops?q="))).toBe(false);
+
+    // 4. 429, 500, google_error, google_unavailable, invalid coordinates
+    const cases: Array<{ label: string; mockResp: unknown; expectedRegex: RegExp }> = [
+      {
+        label: "429",
+        mockResp: { ok: false, status: 429 },
+        expectedRegex: /Troppe richieste di ricerca/i,
+      },
+      {
+        label: "500",
+        mockResp: { ok: false, status: 500 },
+        expectedRegex: /Errore del server durante la ricerca/i,
+      },
+      {
+        label: "google_error",
+        mockResp: { ok: true, status: 200, json: async () => ({ results: [], source: "google_error" }) },
+        expectedRegex: /temporaneamente non disponibile/i,
+      },
+      {
+        label: "google_unavailable",
+        mockResp: { ok: true, status: 200, json: async () => ({ results: [], source: "google_unavailable" }) },
+        expectedRegex: /temporaneamente irraggiungibile/i,
+      },
+      {
+        label: "NaN coords",
+        mockResp: {
+          ok: true,
+          status: 200,
+          json: async () => ({ results: [{ place_id: "bad", lat: "NaN", lon: "9.1", display_name: null }], source: "google" }),
+        },
+        expectedRegex: /Coordinate del luogo non valide/i,
+      },
+    ];
+
+    for (const tc of cases) {
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValueOnce(tc.mockResp);
+      fireEvent.change(input, { target: { value: "Pavia" } });
+      await act(async () => {
+        fireEvent.submit(form);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent(tc.expectedRegex);
+      expect(screen.queryByText("Nessun luogo trovato.")).not.toBeInTheDocument();
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/api/shops?q="))).toBe(false);
+    }
+
+    // 5. Timeout (AbortError triggered by 10s search timer)
+    fetchMock.mockClear();
+    fetchMock.mockImplementationOnce(
+      (_url: string, init?: { signal?: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const err = new Error("Aborted");
+            err.name = "AbortError";
+            reject(err);
+          });
+        })
+    );
+    fireEvent.change(input, { target: { value: "Bergamo" } });
+    await act(async () => {
+      fireEvent.submit(form);
+      await Promise.resolve();
+      vi.advanceTimersByTime(10_500);
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/ha impiegato troppo tempo/i);
+
+    errSpy.mockRestore();
+    warnSpy.mockRestore();
+  });
+
+  it("resolves MapAreaLoadingModal in focusArea even when awaitingInitialFix is active, onIdle never fires, or moveCamera throws", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("granted"));
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: vi.fn(),
+        watchPosition: vi.fn(() => 1),
+        clearWatch: vi.fn(),
+      },
+      configurable: true,
+    });
+
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+      },
+    };
+
+    mockMapMoveCamera.mockImplementation(() => {
+      throw new Error("moveCamera unsupported");
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ shops: [], source: "google", saturated: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(50);
+      await Promise.resolve();
+    });
+
+    fetchMock.mockClear();
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [{ place_id: "ChIJ_asti", lat: "44.90", lon: "8.20", display_name: null }],
+          source: "google",
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          shops: [{ place_id: "asti_1", name: null, latitude: 44.901, longitude: 8.201, data_source: "google" }],
+          source: "google",
+          saturated: false,
+        }),
+      });
+
+    const input = screen.getByLabelText("Cerca luogo o indirizzo");
+    fireEvent.change(input, { target: { value: "Asti" } });
+
+    await act(async () => {
+      fireEvent.submit(input.closest("form")!);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Fallback to setCenter/setZoom when moveCamera throws
+    expect(mockMapSetCenter).toHaveBeenCalledWith({ lat: 44.9, lng: 8.2 });
+    expect(mockMapSetZoom).toHaveBeenCalledWith(15);
+    expect(screen.getByText("Caricamento locali...")).toBeInTheDocument();
+
+    // Advance past 400ms areaIdleFallbackRef WITHOUT firing mockOnIdleProp
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText("Caricamento locali...")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/shops?"))).toBe(true);
   });
 });

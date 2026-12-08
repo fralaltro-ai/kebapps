@@ -27,7 +27,7 @@ interface UseTurnstileOptions {
 }
 
 /** Max ms execute() waits for the script/container to become ready before rejecting. */
-const READY_WAIT_MS = 5000;
+const READY_WAIT_MS = 10000;
 
 const TURNSTILE_SCRIPT_ATTR = "data-kebapp-turnstile";
 let turnstileScriptPromise: Promise<boolean> | null = null;
@@ -99,7 +99,11 @@ export function useTurnstile({
   timeoutMs = 15000,
 }: UseTurnstileOptions) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const containerRef = useCallback((node: HTMLDivElement | null) => setContainer(node), []);
+  const containerNodeRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useCallback((node: HTMLDivElement | null) => {
+    containerNodeRef.current = node;
+    setContainer(node);
+  }, []);
   const resolvedSiteKey = siteKey ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
   const widgetIdRef = useRef<string | null>(null);
@@ -187,49 +191,54 @@ export function useTurnstile({
     onErrorRef.current?.(reason);
   }, [execution, timeoutMs, clearRetryGuard]);
 
+  const renderWidgetIfPossible = useCallback((): boolean => {
+    const activeContainer = containerNodeRef.current;
+    if (!window.turnstile || !activeContainer) return false;
+    if (widgetIdRef.current) return true;
+    try {
+      hasExecutedRef.current = false;
+      widgetIdRef.current = window.turnstile.render(activeContainer, {
+        sitekey: resolvedSiteKey,
+        action,
+        size,
+        theme,
+        execution,
+        ...(appearance ? { appearance } : {}),
+        "refresh-expired": "auto",
+        callback: (token: string) => {
+          hasExecutedRef.current = true;
+          retriedRef.current = false;
+          clearRetryGuard();
+          onVerifyRef.current?.(token);
+          if (resolverRef.current) {
+            const resolve = resolverRef.current;
+            resolverRef.current = null;
+            rejecterRef.current = null;
+            resolve(token);
+          }
+        },
+        "error-callback": () => handleFailure("Verifica anti-bot fallita (errore Turnstile)."),
+        "expired-callback": () => handleFailure("Verifica anti-bot scaduta.", { expired: true }),
+        "timeout-callback": () => handleFailure("Verifica anti-bot: timeout della challenge."),
+      });
+    } catch (err) {
+      console.error("Error rendering Turnstile:", err);
+      if (execution === "render") {
+        onErrorRef.current?.("Impossibile inizializzare il controllo anti-bot.");
+      }
+    }
+    // Script is present: stop polling whether or not render succeeded, a
+    // render exception will not resolve itself by retrying every 200ms.
+    return true;
+  }, [resolvedSiteKey, action, size, theme, execution, appearance, handleFailure, clearRetryGuard]);
+
+  const renderWidgetRef = useRef(renderWidgetIfPossible);
+  renderWidgetRef.current = renderWidgetIfPossible;
+
   useEffect(() => {
     if (!container) return;
     let interval: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
-
-    const renderWidget = (): boolean => {
-      if (!window.turnstile) return false;
-      try {
-        hasExecutedRef.current = false;
-        widgetIdRef.current = window.turnstile.render(container, {
-          sitekey: resolvedSiteKey,
-          action,
-          size,
-          theme,
-          execution,
-          ...(appearance ? { appearance } : {}),
-          "refresh-expired": "auto",
-          callback: (token: string) => {
-            hasExecutedRef.current = true;
-            retriedRef.current = false;
-            clearRetryGuard();
-            onVerifyRef.current?.(token);
-            if (resolverRef.current) {
-              const resolve = resolverRef.current;
-              resolverRef.current = null;
-              rejecterRef.current = null;
-              resolve(token);
-            }
-          },
-          "error-callback": () => handleFailure("Verifica anti-bot fallita (errore Turnstile)."),
-          "expired-callback": () => handleFailure("Verifica anti-bot scaduta.", { expired: true }),
-          "timeout-callback": () => handleFailure("Verifica anti-bot: timeout della challenge."),
-        });
-      } catch (err) {
-        console.error("Error rendering Turnstile:", err);
-        if (execution === "render") {
-          onErrorRef.current?.("Impossibile inizializzare il controllo anti-bot.");
-        }
-      }
-      // Script is present: stop polling whether or not render succeeded, a
-      // render exception will not resolve itself by retrying every 500ms.
-      return true;
-    };
 
     void ensureTurnstileScript().then((loaded) => {
       if (cancelled) return;
@@ -239,7 +248,7 @@ export function useTurnstile({
         }
         return;
       }
-      if (!renderWidget()) {
+      if (!renderWidgetRef.current()) {
         // Script loaded but window.turnstile not yet initialized: poll briefly within timeoutMs.
         const pollStartedAt = Date.now();
         interval = setInterval(() => {
@@ -247,7 +256,7 @@ export function useTurnstile({
             clearInterval(interval);
             return;
           }
-          if (renderWidget()) {
+          if (renderWidgetRef.current()) {
             clearInterval(interval);
             return;
           }
@@ -255,7 +264,7 @@ export function useTurnstile({
             clearInterval(interval);
             onErrorRef.current?.("Verifica anti-bot non disponibile o bloccata dal browser.");
           }
-        }, 500);
+        }, 200);
       }
     });
 
@@ -279,7 +288,7 @@ export function useTurnstile({
       hasExecutedRef.current = false;
       widgetIdRef.current = null;
     };
-  }, [container, resolvedSiteKey, action, size, theme, execution, appearance, timeoutMs, handleFailure, clearRetryGuard]);
+  }, [container, execution, timeoutMs, clearRetryGuard]);
 
   const reset = useCallback(() => {
     hasExecutedRef.current = false;
@@ -305,9 +314,18 @@ export function useTurnstile({
 
     const run = (async () => {
       // The script may still be loading or the widget still rendering right
-      // after its container mounted: wait briefly instead of failing instantly.
+      // after its container mounted: wait briefly and trigger script/render if needed.
       const readyDeadline = Date.now() + READY_WAIT_MS;
+      let scriptReloadRequested = false;
       while (!(window.turnstile && widgetIdRef.current) && Date.now() < readyDeadline) {
+        if (!window.turnstile && !scriptReloadRequested) {
+          scriptReloadRequested = true;
+          void ensureTurnstileScript();
+        }
+        if (window.turnstile && !widgetIdRef.current && containerNodeRef.current) {
+          renderWidgetRef.current();
+          if (widgetIdRef.current) break;
+        }
         await new Promise((r) => setTimeout(r, 100));
       }
 

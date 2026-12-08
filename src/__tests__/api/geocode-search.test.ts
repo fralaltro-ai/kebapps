@@ -145,7 +145,50 @@ describe("API /api/geocode-search", () => {
         data_source: "google",
       },
     ]);
+    const fetchCallUrl = String(fetchMock.mock.calls[0][0]);
+    expect(fetchCallUrl).toContain("language=it");
+    expect(fetchCallUrl).toContain("region=it");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("returns google_error with no-store header when Google Geocoding API returns REQUEST_DENIED", async () => {
+    process.env.GOOGLE_PLACES_BACKEND_KEY = "test-google-key";
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: "REQUEST_DENIED",
+        error_message: "This API project is not authorized to use this API.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("http://localhost:3000/api/geocode-search?q=Piacenza", {
+      headers: { "x-turnstile-token": "valid-token" },
+    });
+    const res = await GET(req);
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(data).toEqual({ results: [], source: "google_error" });
+    errSpy.mockRestore();
+  });
+
+  test("returns google_unavailable with no-store header on upstream network error", async () => {
+    process.env.GOOGLE_PLACES_BACKEND_KEY = "test-google-key";
+    const fetchMock = vi.fn().mockRejectedValue(new Error("network down"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("http://localhost:3000/api/geocode-search?q=Parma", {
+      headers: { "x-turnstile-token": "valid-token" },
+    });
+    const res = await GET(req);
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(data).toEqual({ results: [], source: "google_unavailable" });
   });
 
   test("filters out Google geocode results missing valid finite coordinates instead of falling back to 0,0", async () => {

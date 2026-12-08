@@ -6,7 +6,9 @@ import { MapLoadingScreen } from "@/components/map/MapLoadingScreen";
 
 const KebabMap = dynamic(() => import("@/components/KebabMap"), {
   ssr: false,
-  loading: () => <MapLoadingScreen />,
+  loading: () => (
+    <MapLoadingScreen title="Caricamento mappa..." subtitle="Preparazione interfaccia" />
+  ),
 });
 
 export default function MapPageClient() {
@@ -22,7 +24,9 @@ export default function MapPageClient() {
   }, []);
 
   return (
-    <Suspense fallback={<MapLoadingScreen />}>
+    <Suspense
+      fallback={<MapLoadingScreen title="Caricamento mappa..." subtitle="Preparazione interfaccia" />}
+    >
       <KebabMap />
     </Suspense>
   );

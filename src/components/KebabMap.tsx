@@ -68,6 +68,10 @@ const defaultCenter = {
   lng: 12.4964,
 };
 
+function isValidLatLng(lat: number, lng: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+}
+
 const baseMapOptions = {
   disableDefaultUI: true,
   zoomControl: false,
@@ -399,6 +403,11 @@ function InteractiveGoogleKebabMap({
   const [showOverlay, setShowOverlay] = useState(true);
   // Dedicated invisible "execute"-mode widgets for on-submit geocoding and viewport shop proxy.
   const geocodeTurnstile = useTurnstile({ action: "geocode_search", execution: "execute" });
+  const geocodeTurnstileExecuteRef = useRef(geocodeTurnstile.execute);
+  geocodeTurnstileExecuteRef.current = geocodeTurnstile.execute;
+  const geocodeTurnstileResetRef = useRef(geocodeTurnstile.reset);
+  geocodeTurnstileResetRef.current = geocodeTurnstile.reset;
+
   const shopsTurnstile = useTurnstile({ action: "shops_search", execution: "execute" });
   const shopsTurnstileExecuteRef = useRef(shopsTurnstile.execute);
   shopsTurnstileExecuteRef.current = shopsTurnstile.execute;
@@ -407,41 +416,77 @@ function InteractiveGoogleKebabMap({
   const unusedShopsTokenRef = useRef<{ token: string; ts: number } | null>(null);
   const shopsTokenInFlightRef = useRef<Promise<string> | null>(null);
 
-  const consumeShopsTurnstileToken = useCallback(async (): Promise<{
-    token: string;
-    usedCached: boolean;
-  }> => {
-    if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
-      return {
-        token: process.env.NODE_ENV !== "production" ? "dev-turnstile-bypass" : "",
-        usedCached: false,
-      };
-    }
-
-    if (shopsTokenInFlightRef.current) {
-      await shopsTokenInFlightRef.current.catch(() => {});
-    }
-
+  const popFreshUnusedToken = useCallback((): string => {
     const cachedToken = unusedShopsTokenRef.current;
-    if (cachedToken && Date.now() - cachedToken.ts < 120_000) {
-      unusedShopsTokenRef.current = null;
-      return { token: cachedToken.token, usedCached: true };
-    }
     unusedShopsTokenRef.current = null;
-
-    const mintPromise = shopsTurnstileExecuteRef
-      .current()
-      .catch(() => (process.env.NODE_ENV !== "production" ? "dev-turnstile-bypass" : ""));
-    shopsTokenInFlightRef.current = mintPromise;
-    try {
-      const token = await mintPromise;
-      return { token, usedCached: false };
-    } finally {
-      if (shopsTokenInFlightRef.current === mintPromise) {
-        shopsTokenInFlightRef.current = null;
-      }
+    if (cachedToken && Date.now() - cachedToken.ts < 120_000) {
+      return cachedToken.token;
     }
+    return "";
   }, []);
+
+  const consumeShopsTurnstileToken = useCallback(
+    async (
+      signal?: AbortSignal
+    ): Promise<{
+      token: string;
+      usedCached: boolean;
+    }> => {
+      if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+        return {
+          token: process.env.NODE_ENV !== "production" ? "dev-turnstile-bypass" : "",
+          usedCached: false,
+        };
+      }
+
+      if (signal?.aborted) {
+        return { token: "", usedCached: false };
+      }
+
+      const preCached = popFreshUnusedToken();
+      if (preCached) {
+        return { token: preCached, usedCached: true };
+      }
+
+      if (shopsTokenInFlightRef.current) {
+        await shopsTokenInFlightRef.current.catch(() => "");
+        if (signal?.aborted) {
+          return { token: "", usedCached: false };
+        }
+        const sharedToken = popFreshUnusedToken();
+        if (sharedToken) {
+          return { token: sharedToken, usedCached: true };
+        }
+      }
+
+      const mintPromise = shopsTurnstileExecuteRef
+        .current()
+        .then((minted) => {
+          if (minted && minted !== "dev-turnstile-bypass") {
+            unusedShopsTokenRef.current = { token: minted, ts: Date.now() };
+          }
+          return minted;
+        })
+        .catch(() => (process.env.NODE_ENV !== "production" ? "dev-turnstile-bypass" : ""));
+      shopsTokenInFlightRef.current = mintPromise;
+      try {
+        const minted = await mintPromise;
+        if (signal?.aborted) {
+          return { token: "", usedCached: false };
+        }
+        if (minted === "dev-turnstile-bypass") {
+          return { token: minted, usedCached: false };
+        }
+        const popped = popFreshUnusedToken() || minted;
+        return { token: popped, usedCached: false };
+      } finally {
+        if (shopsTokenInFlightRef.current === mintPromise) {
+          shopsTokenInFlightRef.current = null;
+        }
+      }
+    },
+    [popFreshUnusedToken]
+  );
 
   const restoreUnusedShopsToken = useCallback((token: string) => {
     if (!token || token === "dev-turnstile-bypass") return;
@@ -456,14 +501,14 @@ function InteractiveGoogleKebabMap({
       throw new Error("Turnstile non configurato.");
     }
     try {
-      return await geocodeTurnstile.execute();
+      return await geocodeTurnstileExecuteRef.current();
     } catch (err) {
       if (process.env.NODE_ENV !== "production") {
         return "dev-turnstile-bypass";
       }
       throw err;
     }
-  }, [geocodeTurnstile]);
+  }, []);
   const [userLocation, setUserLocation] = useState<google.maps.LatLngLiteral | null>(getInitialPosition);
   const searchParams = useSearchParams();
   const paramLat = searchParams?.get("lat") ?? null;
@@ -485,18 +530,24 @@ function InteractiveGoogleKebabMap({
   const awaitingInitialFixRef = useRef(awaitingInitialFix);
   awaitingInitialFixRef.current = awaitingInitialFix;
 
-  const [initialViewportReady, setInitialViewportReady] = useState(false);
-  const initialViewportReadyRef = useRef(false);
-
   const hasUserPanned = useRef(false);
   const isInitialCenterSet = useRef(false);
   const initialPosRef = useRef<google.maps.LatLngLiteral | null>(getInitialPosition());
   const pendingInitialGpsCenterRef = useRef<google.maps.LatLngLiteral | null>(null);
-  const skipMountEffectFetchRef = useRef(false);
   const userLocationRef = useRef<google.maps.LatLngLiteral | null>(userLocation);
   userLocationRef.current = userLocation;
 
+  const initialFetchStatusRef = useRef<"idle" | "in_flight" | "completed">("idle");
+  const pendingProgrammaticCenterRef = useRef<google.maps.LatLngLiteral | null>(null);
+  const programmaticCenterFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const areaIdleFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingAreaFetchRef = useRef(false);
+  const fetchShopsRef = useRef<
+    ((
+      viewportBounds: google.maps.LatLngBounds,
+      options?: { bypassCache?: boolean; isAreaFocus?: boolean; isInitialFetch?: boolean }
+    ) => Promise<void>) | null
+  >(null);
 
   const [initialMapCenter] = useState<google.maps.LatLngLiteral>(() => {
     if (hasValidParams) {
@@ -514,8 +565,46 @@ function InteractiveGoogleKebabMap({
   });
   const hasSavedSessionCenterRef = useRef(Boolean(getMapSession().center));
 
+  const awaitingFixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const resolveInitialFix = useCallback(() => {
+    if (awaitingFixTimerRef.current) {
+      clearTimeout(awaitingFixTimerRef.current);
+      awaitingFixTimerRef.current = null;
+    }
+    if (awaitingInitialFixRef.current) {
+      awaitingInitialFixRef.current = false;
+      setAwaitingInitialFix(false);
+    }
+  }, []);
+
+  const scheduleProgrammaticCenterFallback = useCallback(
+    (pos: google.maps.LatLngLiteral) => {
+      pendingProgrammaticCenterRef.current = pos;
+      if (programmaticCenterFallbackRef.current) {
+        clearTimeout(programmaticCenterFallbackRef.current);
+      }
+      programmaticCenterFallbackRef.current = setTimeout(() => {
+        programmaticCenterFallbackRef.current = null;
+        pendingProgrammaticCenterRef.current = null;
+        const currentMap = mapRef.current;
+        if (
+          currentMap &&
+          initialFetchStatusRef.current === "idle" &&
+          !pendingAreaFetchRef.current
+        ) {
+          const bounds = currentMap.getBounds();
+          if (bounds) {
+            void fetchShopsRef.current?.(bounds, { isInitialFetch: true });
+          }
+        }
+      }, 250);
+    },
+    []
+  );
+
   const updateUserPos = useCallback((lat: number, lng: number) => {
-    if (!hasGpsConsent() || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    if (!hasGpsConsent() || !isValidLatLng(lat, lng)) return;
     const pos = { lat, lng };
     try {
       // COMP-AUDIT-D1: sessionStorage only — see getInitialPosition above.
@@ -532,7 +621,7 @@ function InteractiveGoogleKebabMap({
       setUserLocation(pos);
       setLocationError(null);
     }
-    setAwaitingInitialFix(false);
+    resolveInitialFix();
 
     // Center map on user's GPS position AT MOST ONCE per mount before user pans.
     if (!hasValidParams && !hasUserPanned.current && !isInitialCenterSet.current) {
@@ -544,18 +633,14 @@ function InteractiveGoogleKebabMap({
           ? calculateHaversineDistance({ lat: cur.lat(), lng: cur.lng() }, pos)
           : Infinity;
         if (distFromCurrentCenterKm > 0.1) {
-          skipMountEffectFetchRef.current = true;
-          if (!initialViewportReadyRef.current) {
-            currentMap.setCenter(pos);
-          } else {
-            currentMap.panTo(pos);
-          }
+          currentMap.setCenter(pos);
+          scheduleProgrammaticCenterFallback(pos);
         }
       } else {
         pendingInitialGpsCenterRef.current = pos;
       }
     }
-  }, [hasValidParams]);
+  }, [hasValidParams, resolveInitialFix, scheduleProgrammaticCenterFallback]);
 
   const [zoom] = useState(() => getMapSession().zoom || 14);
 
@@ -570,8 +655,8 @@ function InteractiveGoogleKebabMap({
 
   const lastSelectedShopId = useRef<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [searchTopOffset, setSearchTopOffset] = useState(16); 
-  const hasFetchedOnMount = useRef(false);
+  const [shopsFetchError, setShopsFetchError] = useState<string | null>(null);
+  const [searchTopOffset, setSearchTopOffset] = useState(16);
   const emptyRetryCount = useRef<Map<string, number>>(new Map());
   const emptyRetryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const failedBoundsCooldownRef = useRef<Map<string, number>>(new Map());
@@ -587,7 +672,6 @@ function InteractiveGoogleKebabMap({
   const cardPanTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const failSafeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const initialOverlayTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const awaitingFixTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const [isRoutingActive, setIsRoutingActive] = useState(false);
   const [routingDestination, setRoutingDestination] = useState<KebabShop | null>(null);
@@ -614,10 +698,12 @@ function InteractiveGoogleKebabMap({
     // Se il consenso è stato negato in precedenza, non disturbare l'utente al mount della mappa (Caso 2: Mappa ON / GPS OFF)
     // Mostrare il prompt solo su azione esplicita (click su Locate o Riprova)
     if (consent === "denied" && !options?.forcePrompt) {
+      resolveInitialFix();
       return;
     }
 
     if (consent !== "granted") {
+      resolveInitialFix();
       setShowGeoPrompt(true);
       return;
     }
@@ -645,7 +731,10 @@ function InteractiveGoogleKebabMap({
           }
           updateUserPos(position.coords.latitude, position.coords.longitude);
         },
-        () => {
+        (err) => {
+          if (err && err.code === 1) {
+            resolveInitialFix();
+          }
           // Coarse timeout or fallback, watchPosition will handle fine fix
         },
         { enableHighAccuracy: false, maximumAge: 60000, timeout: 4000 }
@@ -661,6 +750,7 @@ function InteractiveGoogleKebabMap({
           updateUserPos(position.coords.latitude, position.coords.longitude);
         },
         (err) => {
+          resolveInitialFix();
           if (promptTimeoutRef.current) {
             clearTimeout(promptTimeoutRef.current);
             promptTimeoutRef.current = null;
@@ -674,9 +764,10 @@ function InteractiveGoogleKebabMap({
         { timeout: 30000, enableHighAccuracy: true, maximumAge: 5000 }
       );
     } else {
+      resolveInitialFix();
       setLocationError("Il tuo browser non supporta la geolocalizzazione.");
     }
-  }, [updateUserPos]);
+  }, [updateUserPos, resolveInitialFix]);
 
   const handleGeoAccept = useCallback(() => {
     grantGpsConsent();
@@ -688,9 +779,10 @@ function InteractiveGoogleKebabMap({
 
   const handleGeoDecline = useCallback(() => {
     denyGpsConsent();
+    resolveInitialFix();
     setShowGeoPrompt(false);
     setLocationError("Geolocalizzazione disattivata. Clicca su 'Localizzami' per attivarla.");
-  }, [denyGpsConsent]);
+  }, [denyGpsConsent, resolveInitialFix]);
 
   const handleLocateClick = useCallback(async () => {
     hasUserPanned.current = false;
@@ -728,47 +820,129 @@ function InteractiveGoogleKebabMap({
     setMounted(true);
   }, []);
 
-  const focusArea = useCallback((loc: google.maps.LatLngLiteral, zoomLevel: number) => {
-    if (!map) return;
-    const cur = map.getCenter();
-    const sameArea = Boolean(
-      cur &&
-        Math.abs(cur.lat() - loc.lat) < 0.0001 &&
-        Math.abs(cur.lng() - loc.lng) < 0.0001 &&
-        map.getZoom() === zoomLevel
-    );
-    hasUserPanned.current = true;
-    isInitialCenterSet.current = true;
-    map.moveCamera({ center: loc, zoom: zoomLevel });
-    if (sameArea) {
-      pendingAreaFetchRef.current = false;
-      setIsAreaLoading(false);
-      return;
-    }
-    pendingAreaFetchRef.current = true;
-    setIsAreaLoading(true);
+  const focusArea = useCallback(
+    (loc: google.maps.LatLngLiteral, zoomLevel: number): boolean => {
+      const activeMap = mapRef.current ?? map;
+      if (!activeMap || !isValidLatLng(loc.lat, loc.lng)) return false;
 
-    if (areaLoadingWatchdogRef.current) {
-      clearTimeout(areaLoadingWatchdogRef.current);
-    }
-    areaLoadingWatchdogRef.current = setTimeout(() => {
-      setIsAreaLoading(false);
-      pendingAreaFetchRef.current = false;
-    }, 8000);
-  }, [map]);
+      resolveInitialFix();
+      const targetZoom = Math.max(MIN_MAP_ZOOM, zoomLevel);
 
-  const handleSelectResult = useCallback((place: GeocodeResult) => {
-    if (!map) return;
-    const loc = { lat: parseFloat(place.lat), lng: parseFloat(place.lon) };
-    focusArea(loc, 15);
-    setShowDisambiguationModal(false);
-    setSearchResults([]);
-    setSearchQuery("");
-  }, [map, focusArea]);
+      if (areaIdleFallbackRef.current) {
+        clearTimeout(areaIdleFallbackRef.current);
+        areaIdleFallbackRef.current = null;
+      }
+      if (areaLoadingWatchdogRef.current) {
+        clearTimeout(areaLoadingWatchdogRef.current);
+        areaLoadingWatchdogRef.current = null;
+      }
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      if (programmaticCenterFallbackRef.current) {
+        clearTimeout(programmaticCenterFallbackRef.current);
+        programmaticCenterFallbackRef.current = null;
+      }
+      pendingProgrammaticCenterRef.current = null;
+
+      const cur = activeMap.getCenter();
+      const sameArea = Boolean(
+        cur &&
+          Math.abs(cur.lat() - loc.lat) < 0.0001 &&
+          Math.abs(cur.lng() - loc.lng) < 0.0001 &&
+          activeMap.getZoom() === targetZoom
+      );
+      hasUserPanned.current = true;
+      isInitialCenterSet.current = true;
+
+      if (typeof activeMap.moveCamera === "function") {
+        try {
+          activeMap.moveCamera({ center: loc, zoom: targetZoom });
+        } catch {
+          activeMap.setCenter(loc);
+          activeMap.setZoom(targetZoom);
+        }
+      } else {
+        activeMap.setCenter(loc);
+        activeMap.setZoom(targetZoom);
+      }
+
+      if (sameArea) {
+        pendingAreaFetchRef.current = false;
+        const bounds = activeMap.getBounds();
+        if (bounds && shouldFetchShops(bounds, targetZoom)) {
+          setIsAreaLoading(true);
+          areaLoadingWatchdogRef.current = setTimeout(() => {
+            setIsAreaLoading(false);
+            pendingAreaFetchRef.current = false;
+          }, 8000);
+          void fetchShopsRef.current?.(bounds, { isAreaFocus: true });
+        } else {
+          setIsAreaLoading(false);
+        }
+        return true;
+      }
+
+      pendingAreaFetchRef.current = true;
+      setIsAreaLoading(true);
+
+      areaIdleFallbackRef.current = setTimeout(() => {
+        areaIdleFallbackRef.current = null;
+        if (!pendingAreaFetchRef.current) return;
+        const latestMap = mapRef.current ?? activeMap;
+        const fallbackBounds = latestMap.getBounds();
+        if (fallbackBounds) {
+          pendingAreaFetchRef.current = false;
+          void fetchShopsRef.current?.(fallbackBounds, { isAreaFocus: true });
+        } else {
+          pendingAreaFetchRef.current = false;
+          setIsAreaLoading(false);
+        }
+      }, 400);
+
+      areaLoadingWatchdogRef.current = setTimeout(() => {
+        setIsAreaLoading(false);
+        pendingAreaFetchRef.current = false;
+      }, 8000);
+
+      return true;
+    },
+    [map, resolveInitialFix, shouldFetchShops]
+  );
+
+  const handleSelectResult = useCallback(
+    (place: GeocodeResult) => {
+      const lat = parseFloat(place.lat);
+      const lng = parseFloat(place.lon);
+      if (!isValidLatLng(lat, lng)) {
+        setSearchError("Coordinate del luogo non valide. Prova con una ricerca più specifica.");
+        return;
+      }
+      if (focusArea({ lat, lng }, 15)) {
+        setShowDisambiguationModal(false);
+        setSearchResults([]);
+        setSearchQuery("");
+        setSearchError(null);
+      }
+    },
+    [focusArea]
+  );
 
   const handleSearchSubmit = async (e?: React.FormEvent | React.KeyboardEvent) => {
     if (e) e.preventDefault();
-    if (!searchQuery.trim() || !map || !window.google) return;
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) return;
+    if (trimmedQuery.length < 2) {
+      setSearchError("Inserisci almeno 2 caratteri per cercare un luogo o un indirizzo.");
+      return;
+    }
+
+    const activeMap = mapRef.current ?? map;
+    if (!activeMap || !window.google) {
+      setSearchError("Mappa non ancora pronta. Riprova tra un attimo.");
+      return;
+    }
 
     if (searchAbortRef.current) {
       searchAbortRef.current.abort();
@@ -778,10 +952,12 @@ function InteractiveGoogleKebabMap({
     }
     const abortController = new AbortController();
     searchAbortRef.current = abortController;
+    let didTimeout = false;
 
     searchTimeoutRef.current = setTimeout(() => {
+      didTimeout = true;
       abortController.abort();
-    }, 8000);
+    }, 10000);
 
     setIsSearching(true);
     setSearchError(null);
@@ -791,45 +967,111 @@ function InteractiveGoogleKebabMap({
     let sawRateLimit = false;
     let sawServerError = false;
 
+    const requestGeocode = (token: string) =>
+      fetch(`/api/geocode-search?q=${encodeURIComponent(trimmedQuery)}`, {
+        signal: abortController.signal,
+        headers: { "x-turnstile-token": token },
+      });
+
     try {
       // Step 1: Query Google Geocoding API for place / address matching
+      let geoToken: string;
       try {
-        const geoToken = await getGeocodeTurnstileToken();
-        const geoRes = await fetch(`/api/geocode-search?q=${encodeURIComponent(searchQuery.trim())}`, {
-          signal: abortController.signal,
-          headers: { "x-turnstile-token": geoToken },
-        });
-        if (geoRes.ok) {
-          const geoJson = await geoRes.json();
-          const geoData = geoJson.results || geoJson;
-          if (geoData && Array.isArray(geoData) && geoData.length > 0) {
-            if (geoData.length === 1 || !geoData[0].display_name) {
-              handleSelectResult(geoData[0]);
-              return;
-            } else {
-              setSearchResults(geoData);
-              setShowDisambiguationModal(true);
-              return;
-            }
-          }
-        } else if (geoRes.status === 429) {
-          sawRateLimit = true;
-        } else if (geoRes.status >= 500) {
-          sawServerError = true;
-        }
-      } catch (geoError: unknown) {
-        if (geoError instanceof Error && geoError.name === "AbortError") throw geoError;
-        console.error("Geocode search turnstile/network error:", geoError);
+        geoToken = await getGeocodeTurnstileToken();
+      } catch (tokenErr: unknown) {
+        if (tokenErr instanceof Error && tokenErr.name === "AbortError") throw tokenErr;
+        setSearchError("Verifica anti-bot non riuscita. Riprova tra un attimo.");
+        return;
       }
 
-      // Step 2: Local fallback across user diary / wishlist / fixture shops, or bounded proxy search
-      const normalizedQ = searchQuery.trim().toLowerCase();
+      if (abortController.signal.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+
+      let geoRes = await requestGeocode(geoToken);
+      if (geoRes.status === 403) {
+        geocodeTurnstileResetRef.current();
+        let retryToken: string;
+        try {
+          retryToken = await getGeocodeTurnstileToken();
+        } catch (tokenErr: unknown) {
+          if (tokenErr instanceof Error && tokenErr.name === "AbortError") throw tokenErr;
+          setSearchError("Verifica anti-bot non riuscita. Riprova tra qualche secondo.");
+          return;
+        }
+        if (abortController.signal.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        geoRes = await requestGeocode(retryToken);
+      }
+
+      if (geoRes.status === 403) {
+        setSearchError("Verifica anti-bot non riuscita. Riprova tra qualche secondo.");
+        return;
+      }
+      if (geoRes.status === 429) {
+        setSearchError("Troppe richieste di ricerca. Attendi qualche secondo e riprova.");
+        return;
+      }
+      if (geoRes.status >= 500) {
+        setSearchError("Errore del server durante la ricerca. Riprova più tardi.");
+        return;
+      }
+      if (!geoRes.ok) {
+        setSearchError("Impossibile completare la ricerca del luogo. Riprova.");
+        return;
+      }
+
+      const geoJson = await geoRes.json();
+      if (geoJson && typeof geoJson === "object" && !Array.isArray(geoJson)) {
+        if (geoJson.source === "google_error") {
+          console.warn("[KebabMap] Geocode search returned google_error.");
+          setSearchError(
+            "Servizio di ricerca geografica temporaneamente non disponibile. Riprova più tardi."
+          );
+          return;
+        }
+        if (geoJson.source === "google_unavailable") {
+          setSearchError(
+            "Servizio di geocodifica temporaneamente irraggiungibile. Verifica la connessione e riprova."
+          );
+          return;
+        }
+      }
+
+      const rawGeoResults = Array.isArray(geoJson?.results)
+        ? (geoJson.results as GeocodeResult[])
+        : Array.isArray(geoJson)
+          ? (geoJson as GeocodeResult[])
+          : [];
+      const validGeoResults = rawGeoResults.filter((item) =>
+        isValidLatLng(parseFloat(item.lat), parseFloat(item.lon))
+      );
+
+      if (rawGeoResults.length > 0 && validGeoResults.length === 0) {
+        setSearchError("Coordinate del luogo non valide. Prova con una ricerca più specifica.");
+        return;
+      }
+
+      if (validGeoResults.length > 0) {
+        if (validGeoResults.length === 1 || !validGeoResults[0].display_name) {
+          handleSelectResult(validGeoResults[0]);
+          return;
+        }
+        setSearchResults(validGeoResults);
+        setShowDisambiguationModal(true);
+        return;
+      }
+
+      // Step 2: Only on genuine ZERO_RESULTS from geocoding, try local matches or bounded shops query
+      const normalizedQ = trimmedQuery.toLowerCase();
       const localReviewMatch = Array.from(userReviewsMap.values()).find(
         (r) =>
           r.latitude !== null &&
           r.latitude !== undefined &&
           r.longitude !== null &&
           r.longitude !== undefined &&
+          isValidLatLng(r.latitude, r.longitude) &&
           ((r.shop_label?.toLowerCase().includes(normalizedQ) ?? false) ||
             (r.city?.toLowerCase().includes(normalizedQ) ?? false))
       );
@@ -839,10 +1081,28 @@ function InteractiveGoogleKebabMap({
         if (matchingShop) setSelectedShop(matchingShop);
         return;
       }
+
+      const localWishlistMatch = Array.from(userWishlistMap.values()).find(
+        (w) =>
+          w.latitude !== null &&
+          w.latitude !== undefined &&
+          w.longitude !== null &&
+          w.longitude !== undefined &&
+          isValidLatLng(w.latitude, w.longitude) &&
+          (w.shop_label?.toLowerCase().includes(normalizedQ) ?? false)
+      );
+      if (localWishlistMatch) {
+        focusArea({ lat: localWishlistMatch.latitude!, lng: localWishlistMatch.longitude! }, 16);
+        const matchingShop = shops.find((s) => s.place_id === localWishlistMatch.place_id);
+        if (matchingShop) setSelectedShop(matchingShop);
+        return;
+      }
+
       const localMatch = shops.find(
         (s) =>
           s.latitude !== null &&
           s.longitude !== null &&
+          isValidLatLng(s.latitude, s.longitude) &&
           ((s.name?.toLowerCase().includes(normalizedQ) ?? false) ||
             (s.address?.toLowerCase().includes(normalizedQ) ?? false) ||
             (s.city?.toLowerCase().includes(normalizedQ) ?? false))
@@ -853,23 +1113,53 @@ function InteractiveGoogleKebabMap({
         return;
       }
 
-      const currentBounds = map.getBounds();
+      const currentBounds = activeMap.getBounds();
       if (currentBounds) {
         const expanded = expandBounds(currentBounds);
-        const { token: shopsToken } = await consumeShopsTurnstileToken();
-        if (shopsToken) {
-          const currentZoom = Math.max(13, Math.round(map.getZoom() || 14));
-          const dbRes = await fetch(
-            `/api/shops?q=${encodeURIComponent(searchQuery.trim())}&northeastLat=${expanded.neLat}&northeastLng=${expanded.neLng}&southwestLat=${expanded.swLat}&southwestLng=${expanded.swLng}&zoom=${currentZoom}`,
+        const currentZoom = Math.max(MIN_MAP_ZOOM, Math.round(activeMap.getZoom() || 14));
+        const requestShopsText = (token: string) =>
+          fetch(
+            `/api/shops?q=${encodeURIComponent(trimmedQuery)}&northeastLat=${expanded.neLat}&northeastLng=${expanded.neLng}&southwestLat=${expanded.swLat}&southwestLng=${expanded.swLng}&zoom=${currentZoom}`,
             {
               signal: abortController.signal,
-              headers: { "x-turnstile-token": shopsToken },
+              headers: { "x-turnstile-token": token },
             }
           );
+
+        const { token: shopsToken } = await consumeShopsTurnstileToken(abortController.signal);
+        if (abortController.signal.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+
+        if (shopsToken) {
+          let dbRes = await requestShopsText(shopsToken);
+          if (dbRes.status === 403) {
+            shopsTurnstileResetRef.current();
+            const { token: retryShopsToken } = await consumeShopsTurnstileToken(
+              abortController.signal
+            );
+            if (abortController.signal.aborted) {
+              throw new DOMException("Aborted", "AbortError");
+            }
+            if (retryShopsToken) {
+              dbRes = await requestShopsText(retryShopsToken);
+            }
+          }
+
           if (dbRes.ok) {
-            const dbData = await dbRes.json();
-            if (dbData.shops && dbData.shops.length > 0) {
-              const shopWithCoords = dbData.shops.find((s: KebabShop) => s.latitude !== null && s.longitude !== null);
+            const dbData = (await dbRes.json()) as {
+              shops?: KebabShop[];
+              source?: string;
+            };
+            if (dbData.source === "google_error") {
+              sawServerError = true;
+            } else if (dbData.shops && dbData.shops.length > 0) {
+              const shopWithCoords = dbData.shops.find(
+                (s) =>
+                  s.latitude !== null &&
+                  s.longitude !== null &&
+                  isValidLatLng(s.latitude, s.longitude)
+              );
               if (shopWithCoords) {
                 const loc = { lat: shopWithCoords.latitude!, lng: shopWithCoords.longitude! };
                 focusArea(loc, 16);
@@ -894,10 +1184,13 @@ function InteractiveGoogleKebabMap({
       }
     } catch (error: unknown) {
       if (error instanceof Error && error.name === "AbortError") {
+        if (didTimeout && searchAbortRef.current === abortController) {
+          setSearchError("La ricerca ha impiegato troppo tempo. Riprova.");
+        }
         return;
       }
       console.error("Search error:", error);
-      setSearchError("Errore durante la ricerca del luogo.");
+      setSearchError("Errore di rete durante la ricerca. Verifica la connessione e riprova.");
     } finally {
       if (searchAbortRef.current === abortController) {
         setIsSearching(false);
@@ -922,6 +1215,7 @@ function InteractiveGoogleKebabMap({
   const onMapClick = useCallback((e: google.maps.MapMouseEvent & { placeId?: string }) => {
     hasUserPanned.current = true;
     isInitialCenterSet.current = true;
+    resolveInitialFix();
     if (e.placeId) {
       e.stop(); 
       setUnverifiedPlace({
@@ -933,7 +1227,7 @@ function InteractiveGoogleKebabMap({
       setSelectedShop(null);
       setUnverifiedPlace(null);
     }
-  }, []);
+  }, [resolveInitialFix]);
 
   const calculateRouteInfo = useCallback((shop: KebabShop, mode: "WALKING" | "DRIVING") => {
     if (userLocation && shop.latitude !== null && shop.longitude !== null) {
@@ -1035,12 +1329,12 @@ function InteractiveGoogleKebabMap({
       initialPosRef.current = null;
       pendingInitialGpsCenterRef.current = null;
       setUserLocation(null);
-      setAwaitingInitialFix(false);
+      resolveInitialFix();
       if (isRoutingActive) {
         cancelRouting();
       }
     }
-  }, [gpsConsentStatus, isRoutingActive, cancelRouting]);
+  }, [gpsConsentStatus, isRoutingActive, cancelRouting, resolveInitialFix]);
 
   useEffect(() => {
     if (isRoutingActive && routingDestination && userLocation && routingDestination.latitude !== null && routingDestination.longitude !== null) {
@@ -1116,12 +1410,13 @@ function InteractiveGoogleKebabMap({
     const zoomLevel = Math.max(13, Math.round(mapRef.current?.getZoom() || 14));
 
     const finishAreaFocus = () => {
-      if (!initialViewportReadyRef.current) {
-        initialViewportReadyRef.current = true;
-        setInitialViewportReady(true);
-      }
       if (isAreaFocus) {
+        pendingAreaFetchRef.current = false;
         setIsAreaLoading(false);
+        if (areaIdleFallbackRef.current) {
+          clearTimeout(areaIdleFallbackRef.current);
+          areaIdleFallbackRef.current = null;
+        }
         if (areaLoadingWatchdogRef.current) {
           clearTimeout(areaLoadingWatchdogRef.current);
           areaLoadingWatchdogRef.current = null;
@@ -1135,6 +1430,8 @@ function InteractiveGoogleKebabMap({
       if (cached.length > 0) {
         setShops((prev) => mergeShopsById(prev, cached));
       }
+      initialFetchStatusRef.current = "completed";
+      setShopsFetchError(null);
       finishAreaFocus();
       return;
     }
@@ -1155,14 +1452,20 @@ function InteractiveGoogleKebabMap({
       return;
     }
 
-    // Apply minimal marker-edge buffer and 0.005° privacy grid quantization to current viewport
-    const paddingRatio =
-      isInitialFetch || isAreaFocus
-        ? INITIAL_EXPAND_PADDING_RATIO
-        : isSaturatedDrilldown(viewportBounds, zoomLevel)
-          ? DRILLDOWN_EXPAND_PADDING_RATIO
-          : EXPAND_PADDING_RATIO;
-    const expanded = expandBounds(viewportBounds, paddingRatio);
+    const isDrilldown =
+      !isInitialFetch && !isAreaFocus && isSaturatedDrilldown(viewportBounds, zoomLevel);
+    const expanded = isDrilldown
+      ? expandBounds(viewportBounds, {
+          paddingRatio: DRILLDOWN_EXPAND_PADDING_RATIO,
+          minLatSpanDeg: 0,
+          minLngSpanDeg: 0,
+        })
+      : expandBounds(
+          viewportBounds,
+          isInitialFetch || isAreaFocus
+            ? INITIAL_EXPAND_PADDING_RATIO
+            : EXPAND_PADDING_RATIO
+        );
     const boundsKey = `${expanded.swLat.toFixed(3)}_${expanded.swLng.toFixed(3)}_${expanded.neLat.toFixed(3)}_${expanded.neLng.toFixed(3)}_z${zoomLevel}`;
     const now = Date.now();
 
@@ -1193,7 +1496,16 @@ function InteractiveGoogleKebabMap({
     abortControllerRef.current = abortController;
     inFlightExpandedBoundsRef.current = expanded;
 
-    const scheduleAreaRetry = (key: string, delayMs: number, maxRetries: number) => {
+    if (isInitialFetch && initialFetchStatusRef.current === "idle") {
+      initialFetchStatusRef.current = "in_flight";
+    }
+
+    const scheduleAreaRetry = (
+      key: string,
+      delayMs: number,
+      maxRetries: number,
+      retryOpts?: { isInitialFetch?: boolean }
+    ) => {
       if (emptyRetryCount.current.size > 50) emptyRetryCount.current.clear();
       const retries = emptyRetryCount.current.get(key) || 0;
       if (retries >= maxRetries) return false;
@@ -1207,32 +1519,43 @@ function InteractiveGoogleKebabMap({
         if (
           scheduledCenter &&
           currentCenter &&
-          (Math.abs(currentCenter.lat() - scheduledCenter.lat()) > 0.005 ||
-            Math.abs(currentCenter.lng() - scheduledCenter.lng()) > 0.005)
+          (Math.abs(currentCenter.lat() - scheduledCenter.lat()) > 0.015 ||
+            Math.abs(currentCenter.lng() - scheduledCenter.lng()) > 0.015)
         ) {
           return;
         }
         const currentBounds = currentMap.getBounds();
         if (currentBounds) {
-          void fetchShops(currentBounds, { bypassCache: true });
+          void fetchShops(currentBounds, {
+            bypassCache: true,
+            isInitialFetch: retryOpts?.isInitialFetch,
+          });
         }
       }, delayMs);
       return true;
     };
 
     setLoadingShops(true);
+    setShopsFetchError(null);
     let consumedToken = "";
     let fetchStarted = false;
     try {
-      const { token: turnstileToken } = await consumeShopsTurnstileToken();
+      const { token: turnstileToken } = await consumeShopsTurnstileToken(abortController.signal);
       consumedToken = turnstileToken;
       if (abortController.signal.aborted) {
         restoreUnusedShopsToken(turnstileToken);
         return;
       }
       if (!turnstileToken) {
-        failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
-        scheduleAreaRetry(boundsKey, 2000, 1);
+        shopsTurnstileResetRef.current();
+        const scheduled = scheduleAreaRetry(boundsKey, 1500, 2, { isInitialFetch });
+        if (!scheduled) {
+          failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
+          setShopsFetchError("Verifica anti-bot non pronta. Tocca Riprova per caricare i locali.");
+          if (initialFetchStatusRef.current === "in_flight") {
+            initialFetchStatusRef.current = "idle";
+          }
+        }
         return;
       }
 
@@ -1257,32 +1580,46 @@ function InteractiveGoogleKebabMap({
         const fetchedShops = data.shops || [];
 
         if (data.source === "google_error") {
-          failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
-          scheduleAreaRetry(boundsKey, 2500, 1);
+          const scheduled = scheduleAreaRetry(boundsKey, 2500, 1, { isInitialFetch });
+          if (!scheduled) {
+            failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
+            setShopsFetchError("Servizio locali temporaneamente non disponibile. Tocca Riprova.");
+            if (initialFetchStatusRef.current === "in_flight") {
+              initialFetchStatusRef.current = "idle";
+            }
+          }
         } else {
           setCache(expanded, fetchedShops, {
             zoom: zoomLevel,
             saturated: Boolean(data.saturated) || fetchedShops.length >= 20,
           });
           setShops((prev) => mergeShopsById(mergeShopsById(prev, getCachedShops()), fetchedShops));
-        }
-
-        if (!initialViewportReadyRef.current) {
-          initialViewportReadyRef.current = true;
-          setInitialViewportReady(true);
+          initialFetchStatusRef.current = "completed";
+          emptyRetryCount.current.delete(boundsKey);
+          setShopsFetchError(null);
         }
       } else if (response.status === 429) {
         console.warn("[KebabMap] Shops fetch rate-limited (429); cooling down for 30s.");
         globalRateLimitUntilRef.current = Date.now() + 30_000;
+        initialFetchStatusRef.current = "completed";
+        setShopsFetchError("Troppe richieste in breve tempo. Attendi qualche secondo e riprova.");
       } else if (response.status === 400) {
         console.warn("[KebabMap] Shops fetch rejected (400); cooling down bounds.");
         failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 30_000);
+        setShopsFetchError("Area di ricerca non valida. Avvicina lo zoom e riprova.");
+        if (initialFetchStatusRef.current === "in_flight") {
+          initialFetchStatusRef.current = "idle";
+        }
       } else if (response.status === 403) {
         console.warn("[KebabMap] Shops fetch Turnstile rejected (403); resetting widget.");
         shopsTurnstileResetRef.current();
-        const scheduled = scheduleAreaRetry(boundsKey, 1500, 1);
+        const scheduled = scheduleAreaRetry(boundsKey, 1500, 1, { isInitialFetch });
         if (!scheduled) {
           failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
+          setShopsFetchError("Verifica anti-bot non riuscita. Tocca Riprova per caricare i locali.");
+          if (initialFetchStatusRef.current === "in_flight") {
+            initialFetchStatusRef.current = "idle";
+          }
         }
       } else {
         if (response.status >= 500) {
@@ -1290,9 +1627,13 @@ function InteractiveGoogleKebabMap({
         } else {
           console.warn(`[KebabMap] Failed to fetch shops: HTTP ${response.status}`);
         }
-        const scheduled = scheduleAreaRetry(boundsKey, 2500, 1);
+        const scheduled = scheduleAreaRetry(boundsKey, 2500, 1, { isInitialFetch });
         if (!scheduled) {
           failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
+          setShopsFetchError("Impossibile caricare i locali in questa zona. Tocca Riprova.");
+          if (initialFetchStatusRef.current === "in_flight") {
+            initialFetchStatusRef.current = "idle";
+          }
         }
       }
     } catch (error: unknown) {
@@ -1300,35 +1641,35 @@ function InteractiveGoogleKebabMap({
         if (!fetchStarted && consumedToken) {
           restoreUnusedShopsToken(consumedToken);
         }
+        if (
+          abortControllerRef.current === abortController &&
+          initialFetchStatusRef.current === "in_flight"
+        ) {
+          initialFetchStatusRef.current = "idle";
+        }
         return;
       }
       console.error("Failed to fetch shops:", error);
-      if (!initialViewportReadyRef.current) {
-        initialViewportReadyRef.current = true;
-        setInitialViewportReady(true);
-      }
-      const scheduled = scheduleAreaRetry(boundsKey, 2500, 1);
+      const scheduled = scheduleAreaRetry(boundsKey, 2500, 1, { isInitialFetch });
       if (!scheduled) {
         failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 20_000);
+        setShopsFetchError("Impossibile caricare i locali in questa zona. Tocca Riprova.");
+        if (initialFetchStatusRef.current === "in_flight") {
+          initialFetchStatusRef.current = "idle";
+        }
       }
     } finally {
       if (abortControllerRef.current === abortController) {
         inFlightExpandedBoundsRef.current = null;
         setLoadingShops(false);
-        if (!initialViewportReadyRef.current && !abortController.signal.aborted) {
-          initialViewportReadyRef.current = true;
-          setInitialViewportReady(true);
-        }
-      }
-      if (isAreaFocus) {
-        setIsAreaLoading(false);
-        if (areaLoadingWatchdogRef.current) {
-          clearTimeout(areaLoadingWatchdogRef.current);
-          areaLoadingWatchdogRef.current = null;
+        if (isAreaFocus && !pendingAreaFetchRef.current) {
+          finishAreaFocus();
         }
       }
     }
   }, [shouldFetchShops, isSaturatedDrilldown, getCachedShops, setCache, consumeShopsTurnstileToken, restoreUnusedShopsToken]);
+
+  fetchShopsRef.current = fetchShops;
 
   const handleDeleteDiaryReview = useCallback(
     (placeId: string) => {
@@ -1338,49 +1679,54 @@ function InteractiveGoogleKebabMap({
     [removeReviewForShop, toastSuccess]
   );
 
-  const isMapFullyReady = isLoaded && Boolean(map) && !awaitingInitialFix && initialViewportReady;
+  const isMapSurfaceReady = isLoaded && Boolean(map);
 
   useEffect(() => {
-    if (isMapFullyReady) {
+    if (isMapSurfaceReady) {
       setIsInitialLoading(false);
       if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
-      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 300);
+      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 250);
     }
-  }, [isMapFullyReady]);
+  }, [isMapSurfaceReady]);
 
   useEffect(() => {
     failSafeTimerRef.current = setTimeout(() => {
-      setAwaitingInitialFix(false);
-      setInitialViewportReady(true);
-      initialViewportReadyRef.current = true;
+      resolveInitialFix();
       setIsInitialLoading(false);
       if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
-      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 300);
-    }, 6500);
+      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 250);
+    }, 4000);
     return () => {
       if (failSafeTimerRef.current) clearTimeout(failSafeTimerRef.current);
       if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
     };
-  }, []);
+  }, [resolveInitialFix]);
 
   useEffect(() => {
     if (!awaitingInitialFix) return;
-    awaitingFixTimerRef.current = setTimeout(() => setAwaitingInitialFix(false), 2500);
+    awaitingFixTimerRef.current = setTimeout(() => {
+      resolveInitialFix();
+    }, 1800);
     return () => {
-      if (awaitingFixTimerRef.current) clearTimeout(awaitingFixTimerRef.current);
+      if (awaitingFixTimerRef.current) {
+        clearTimeout(awaitingFixTimerRef.current);
+        awaitingFixTimerRef.current = null;
+      }
     };
-  }, [awaitingInitialFix]);
+  }, [awaitingInitialFix, resolveInitialFix]);
 
   useEffect(() => {
-    if (!awaitingInitialFix && map && !isRoutingActive && !hasFetchedOnMount.current) {
-      if (skipMountEffectFetchRef.current) {
-        skipMountEffectFetchRef.current = false;
-        return;
-      }
+    if (
+      !awaitingInitialFix &&
+      map &&
+      !isRoutingActive &&
+      initialFetchStatusRef.current === "idle" &&
+      !pendingProgrammaticCenterRef.current &&
+      !pendingAreaFetchRef.current
+    ) {
       const bounds = map.getBounds();
       if (bounds) {
-        hasFetchedOnMount.current = true;
-        fetchShops(bounds, { isInitialFetch: true });
+        void fetchShops(bounds, { isInitialFetch: true });
       }
     }
   }, [awaitingInitialFix, map, isRoutingActive, fetchShops]);
@@ -1483,7 +1829,14 @@ function InteractiveGoogleKebabMap({
     pendingInitialGpsCenterRef.current = null;
     if (pendingGpsCenter && !hasUserPanned.current && !hasValidParams) {
       isInitialCenterSet.current = true;
-      mapInstance.setCenter(pendingGpsCenter);
+      const cur = mapInstance.getCenter();
+      const distFromCurrentCenterKm = cur
+        ? calculateHaversineDistance({ lat: cur.lat(), lng: cur.lng() }, pendingGpsCenter)
+        : Infinity;
+      if (distFromCurrentCenterKm > 0.1) {
+        mapInstance.setCenter(pendingGpsCenter);
+        scheduleProgrammaticCenterFallback(pendingGpsCenter);
+      }
     } else if (initialPosRef.current && !hasValidParams && !hasSavedSessionCenterRef.current) {
       const cur = mapInstance.getCenter();
       if (
@@ -1492,9 +1845,10 @@ function InteractiveGoogleKebabMap({
         Math.abs(cur.lng() - initialPosRef.current.lng) > 0.0005
       ) {
         mapInstance.setCenter(initialPosRef.current);
+        scheduleProgrammaticCenterFallback(initialPosRef.current);
       }
     }
-  }, [hasValidParams]);
+  }, [hasValidParams, scheduleProgrammaticCenterFallback]);
 
   const onUnmount = useCallback(function callback() {
     mapRef.current = null;
@@ -1504,7 +1858,8 @@ function InteractiveGoogleKebabMap({
   const handleDragStart = useCallback(() => {
     hasUserPanned.current = true;
     isInitialCenterSet.current = true;
-  }, []);
+    resolveInitialFix();
+  }, [resolveInitialFix]);
 
   useEffect(() => {
     if (!map) return;
@@ -1518,12 +1873,14 @@ function InteractiveGoogleKebabMap({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const onIdle = useCallback(() => {
+    if (programmaticCenterFallbackRef.current) {
+      clearTimeout(programmaticCenterFallbackRef.current);
+      programmaticCenterFallbackRef.current = null;
+    }
+    pendingProgrammaticCenterRef.current = null;
+
     const activeMap = mapRef.current ?? map;
     if (activeMap && !isRoutingActive) {
-      if (awaitingInitialFixRef.current) {
-        return;
-      }
-
       const currentZoom = activeMap.getZoom();
       const currentCenter = activeMap.getCenter();
       
@@ -1539,14 +1896,20 @@ function InteractiveGoogleKebabMap({
       if (bounds) {
         if (pendingAreaFetchRef.current) {
           pendingAreaFetchRef.current = false;
+          if (areaIdleFallbackRef.current) {
+            clearTimeout(areaIdleFallbackRef.current);
+            areaIdleFallbackRef.current = null;
+          }
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
-          hasFetchedOnMount.current = true;
           void fetchShops(bounds, { isAreaFocus: true });
           return;
         }
 
-        if (!hasFetchedOnMount.current) {
-          hasFetchedOnMount.current = true;
+        if (awaitingInitialFixRef.current) {
+          return;
+        }
+
+        if (initialFetchStatusRef.current === "idle") {
           void fetchShops(bounds, { isInitialFetch: true });
         } else {
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -1573,6 +1936,8 @@ function InteractiveGoogleKebabMap({
       if (emptyRetryTimeoutRef.current) clearTimeout(emptyRetryTimeoutRef.current);
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
       if (areaLoadingWatchdogRef.current) clearTimeout(areaLoadingWatchdogRef.current);
+      if (areaIdleFallbackRef.current) clearTimeout(areaIdleFallbackRef.current);
+      if (programmaticCenterFallbackRef.current) clearTimeout(programmaticCenterFallbackRef.current);
       if (promptTimeoutRef.current) clearTimeout(promptTimeoutRef.current);
       if (cardPanTimeoutRef.current) clearTimeout(cardPanTimeoutRef.current);
       if (failSafeTimerRef.current) clearTimeout(failSafeTimerRef.current);
@@ -1657,9 +2022,9 @@ function InteractiveGoogleKebabMap({
     <div
       ref={containerRef}
       className={`relative w-full h-full font-quicksand ${
-        !isMapFullyReady ? "pointer-events-none select-none" : ""
+        !isMapSurfaceReady ? "pointer-events-none select-none" : ""
       }`}
-      aria-hidden={!isMapFullyReady ? "true" : undefined}
+      aria-hidden={!isMapSurfaceReady ? "true" : undefined}
       data-map-container
     >
       <style jsx global>{`
@@ -1796,15 +2161,6 @@ function InteractiveGoogleKebabMap({
         />
       )}
 
-      {loadingShops && !isRoutingActive && (
-        <div
-          className="absolute left-1/2 transform -translate-x-1/2 bg-card/95 backdrop-blur-md px-4 py-1.5 rounded-full shadow-dropdown border border-border text-xs font-bold text-foreground z-10 animate-pulse"
-          style={{ top: searchTopOffset + 56 }}
-        >
-          Ricerca kebab in zona...
-        </div>
-      )}
-
       {!isRoutingActive && mounted && (
         <MapSearchBar
           searchQuery={searchQuery}
@@ -1833,34 +2189,87 @@ function InteractiveGoogleKebabMap({
         />
       )}
 
-      {locationError && (
-        <div
-          className="absolute left-1/2 transform -translate-x-1/2 bg-card/95 backdrop-blur-md border border-border text-foreground px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-dropdown flex items-center gap-2 sm:gap-3 z-30 w-[calc(100%-1.5rem)] max-w-md animate-in fade-in slide-in-from-top-4 duration-300 font-quicksand"
-          style={{ top: searchTopOffset + 60 }}
-        >
-          <div className="flex-1 min-w-0 text-xs font-black uppercase tracking-tight leading-snug">
-            {locationError}
+      <div
+        className="absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 w-[calc(100%-1.5rem)] max-w-md pointer-events-none font-quicksand"
+        style={{ top: searchTopOffset + 56 }}
+      >
+        {!isRoutingActive && !locationError && !shopsFetchError && (awaitingInitialFix || loadingShops) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-card/95 backdrop-blur-md px-4 py-1.5 rounded-full shadow-dropdown border border-border text-xs font-bold text-foreground animate-pulse"
+          >
+            {awaitingInitialFix ? "Rilevamento posizione GPS..." : "Ricerca kebab in zona..."}
           </div>
-          <button 
-            type="button"
-            onClick={() => {
-              setLocationError(null);
-              startTracking({ forcePrompt: true });
-            }}
-            className="min-h-[44px] sm:min-h-[36px] px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 flat-press shadow-flat shrink-0"
+        )}
+
+        {shopsFetchError && !loadingShops && !isRoutingActive && (
+          <div
+            data-testid="shops-fetch-error"
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto w-full bg-card/95 backdrop-blur-md border border-border text-foreground px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-dropdown flex items-center gap-2 sm:gap-3 animate-in fade-in slide-in-from-top-4 duration-300"
           >
-            Riprova
-          </button>
-          <button
-            type="button"
-            onClick={() => setLocationError(null)}
-            aria-label="Chiudi avviso posizione"
-            className="size-11 sm:size-8 rounded-full bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 flat-press"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
+            <div className="flex-1 min-w-0 text-xs font-black uppercase tracking-tight leading-snug">
+              {shopsFetchError}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                failedBoundsCooldownRef.current.clear();
+                emptyRetryCount.current.clear();
+                globalRateLimitUntilRef.current = 0;
+                setShopsFetchError(null);
+                shopsTurnstileResetRef.current();
+                const bounds = (mapRef.current ?? map)?.getBounds();
+                if (bounds) {
+                  void fetchShops(bounds, {
+                    bypassCache: true,
+                    isInitialFetch: initialFetchStatusRef.current !== "completed",
+                  });
+                }
+              }}
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 flat-press shadow-flat shrink-0"
+            >
+              Riprova
+            </button>
+            <button
+              type="button"
+              onClick={() => setShopsFetchError(null)}
+              aria-label="Chiudi avviso caricamento locali"
+              className="size-11 sm:size-8 rounded-full bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 flat-press"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {locationError && (
+          <div className="pointer-events-auto w-full bg-card/95 backdrop-blur-md border border-border text-foreground px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-dropdown flex items-center gap-2 sm:gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="flex-1 min-w-0 text-xs font-black uppercase tracking-tight leading-snug">
+              {locationError}
+            </div>
+            <button 
+              type="button"
+              onClick={() => {
+                setLocationError(null);
+                startTracking({ forcePrompt: true });
+              }}
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 flat-press shadow-flat shrink-0"
+            >
+              Riprova
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocationError(null)}
+              aria-label="Chiudi avviso posizione"
+              className="size-11 sm:size-8 rounded-full bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 flat-press"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {!isRoutingActive && (
         <>
@@ -1960,13 +2369,8 @@ function InteractiveGoogleKebabMap({
         <MapLoadingScreen
           isOverlay
           isInitialLoading={isInitialLoading}
-          stepLabel={
-            awaitingInitialFix
-              ? "Rilevamento posizione GPS"
-              : !initialViewportReady
-                ? "Caricamento locali in zona"
-                : undefined
-          }
+          title="Preparazione mappa..."
+          subtitle="Inizializzazione vista"
         />
       )}
     </div>

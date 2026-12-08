@@ -24,12 +24,22 @@ export interface KebabShop {
 export type ShopWithCoords = KebabShop;
 
 const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes viewport freshness; IndexedDB store enforces <= 24h TTL + LRU cap
-export const EXPAND_PADDING_RATIO = 0.05;
-export const INITIAL_EXPAND_PADDING_RATIO = 0.05;
-export const DRILLDOWN_EXPAND_PADDING_RATIO = 0.05;
+export const EXPAND_PADDING_RATIO = 0.75;
+export const INITIAL_EXPAND_PADDING_RATIO = 0.85;
+export const DRILLDOWN_EXPAND_PADDING_RATIO = 0.1;
+export const MIN_EXPANDED_LAT_SPAN_DEG = 0.08;
+export const MIN_EXPANDED_LNG_SPAN_DEG = 0.1;
+export const MAX_AUTO_EXPANDED_SPAN_DEG = 0.55;
 export const BOUNDS_QUANTIZATION_DEG = 0.005; // ~550m grid step so viewport center never leaks exact GPS fix
 const MAX_CACHED_REGIONS = 24;
 const SATURATED_DRILLDOWN_ZOOM_DELTA = 1.5;
+
+export interface ExpandBoundsOptions {
+  paddingRatio?: number;
+  minLatSpanDeg?: number;
+  minLngSpanDeg?: number;
+  maxAutoSpanDeg?: number;
+}
 
 export interface ExpandedBounds {
   neLat: number;
@@ -83,16 +93,18 @@ export function mergeShopsById<T extends { place_id: string }>(
 }
 
 /**
- * Applies a minimal marker-edge buffer (default 5%) and quantizes bounds outward
- * to a ~550m grid (`BOUNDS_QUANTIZATION_DEG`) so the rectangle center sent to
- * `/api/shops` never reveals exact user GPS coordinates and no out-of-viewport
- * pre-fetching occurs.
+ * Expands the viewport with a wider exploration buffer and minimum span suitable
+ * for portrait mobile viewports and close zooms, quantizing outward to the ~550m
+ * grid (`BOUNDS_QUANTIZATION_DEG`) centered on the viewport (never exact GPS).
+ * Applies a balanced automatic span cap (`MAX_AUTO_EXPANDED_SPAN_DEG`) well under
+ * `MAX_BOUNDS_SPAN_DEG` (1.2°), while saturated drill-downs keep tight neighborhood
+ * bounds (`DRILLDOWN_EXPAND_PADDING_RATIO` without minimum floor).
  * Clamps expanded latSpan and lngSpan symmetrically around midpoint so neither ever
  * exceeds MAX_BOUNDS_SPAN_DEG * 0.98 (prevents HTTP 400 on /api/shops on wide tablets/desktops at zoom 13).
  */
 export function expandBounds(
   bounds: BoundingBox,
-  paddingRatio: number = EXPAND_PADDING_RATIO
+  paddingOrOptions: number | ExpandBoundsOptions = EXPAND_PADDING_RATIO
 ): ExpandedBounds {
   let neLat: number;
   let neLng: number;
@@ -116,27 +128,57 @@ export function expandBounds(
     swLng = raw.swLng;
   }
 
-  const latSpan = neLat - swLat;
-  const lngSpan = neLng - swLng;
-  const latPadding = latSpan * paddingRatio;
-  const lngPadding = lngSpan * paddingRatio;
+  let paddingRatio: number;
+  let minLatSpanDeg: number;
+  let minLngSpanDeg: number;
+  let maxAutoSpanDeg: number;
+
+  if (typeof paddingOrOptions === "object" && paddingOrOptions !== null) {
+    paddingRatio = Math.max(0, paddingOrOptions.paddingRatio ?? EXPAND_PADDING_RATIO);
+    minLatSpanDeg = Math.max(0, paddingOrOptions.minLatSpanDeg ?? MIN_EXPANDED_LAT_SPAN_DEG);
+    minLngSpanDeg = Math.max(0, paddingOrOptions.minLngSpanDeg ?? MIN_EXPANDED_LNG_SPAN_DEG);
+    maxAutoSpanDeg = paddingOrOptions.maxAutoSpanDeg ?? MAX_AUTO_EXPANDED_SPAN_DEG;
+  } else {
+    paddingRatio = Math.max(0, paddingOrOptions);
+    const isTightDrilldown = paddingRatio <= DRILLDOWN_EXPAND_PADDING_RATIO;
+    minLatSpanDeg = isTightDrilldown ? 0 : MIN_EXPANDED_LAT_SPAN_DEG;
+    minLngSpanDeg = isTightDrilldown ? 0 : MIN_EXPANDED_LNG_SPAN_DEG;
+    maxAutoSpanDeg = MAX_AUTO_EXPANDED_SPAN_DEG;
+  }
+
+  const latSpan = Math.max(0, neLat - swLat);
+  const lngSpan = Math.max(0, neLng - swLng);
+  const midLat = (neLat + swLat) / 2;
+  const midLng = (neLng + swLng) / 2;
+
+  const paddedLatSpan = latSpan * (1 + 2 * paddingRatio);
+  const paddedLngSpan = lngSpan * (1 + 2 * paddingRatio);
+  const latAutoCap = Math.max(latSpan, maxAutoSpanDeg);
+  const lngAutoCap = Math.max(lngSpan, maxAutoSpanDeg);
+  const targetLatSpan = Math.min(Math.max(paddedLatSpan, minLatSpanDeg), latAutoCap);
+  const targetLngSpan = Math.min(Math.max(paddedLngSpan, minLngSpanDeg), lngAutoCap);
+
+  const rawNeLat = midLat + targetLatSpan / 2;
+  const rawSwLat = midLat - targetLatSpan / 2;
+  const rawNeLng = midLng + targetLngSpan / 2;
+  const rawSwLng = midLng - targetLngSpan / 2;
 
   const roundGrid = (val: number) => Number(val.toFixed(6));
 
   let expandedNeLat = Math.min(
-    roundGrid(Math.ceil((neLat + latPadding) / BOUNDS_QUANTIZATION_DEG - 1e-9) * BOUNDS_QUANTIZATION_DEG),
+    roundGrid(Math.ceil(rawNeLat / BOUNDS_QUANTIZATION_DEG - 1e-9) * BOUNDS_QUANTIZATION_DEG),
     85
   );
   let expandedSwLat = Math.max(
-    roundGrid(Math.floor((swLat - latPadding) / BOUNDS_QUANTIZATION_DEG + 1e-9) * BOUNDS_QUANTIZATION_DEG),
+    roundGrid(Math.floor(rawSwLat / BOUNDS_QUANTIZATION_DEG + 1e-9) * BOUNDS_QUANTIZATION_DEG),
     -85
   );
   let expandedNeLng = Math.min(
-    roundGrid(Math.ceil((neLng + lngPadding) / BOUNDS_QUANTIZATION_DEG - 1e-9) * BOUNDS_QUANTIZATION_DEG),
+    roundGrid(Math.ceil(rawNeLng / BOUNDS_QUANTIZATION_DEG - 1e-9) * BOUNDS_QUANTIZATION_DEG),
     180
   );
   let expandedSwLng = Math.max(
-    roundGrid(Math.floor((swLng - lngPadding) / BOUNDS_QUANTIZATION_DEG + 1e-9) * BOUNDS_QUANTIZATION_DEG),
+    roundGrid(Math.floor(rawSwLng / BOUNDS_QUANTIZATION_DEG + 1e-9) * BOUNDS_QUANTIZATION_DEG),
     -180
   );
 

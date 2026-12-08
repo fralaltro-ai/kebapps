@@ -7,6 +7,11 @@ import {
   MIN_MAP_ZOOM,
   PLACES_BASIC_FIELD_MASK,
 } from "@/lib/map-proxy-config";
+import {
+  expandBounds,
+  INITIAL_EXPAND_PADDING_RATIO,
+  DRILLDOWN_EXPAND_PADDING_RATIO,
+} from "@/hooks/useShopCache";
 import { resetRateLimitFallbackForTests } from "@/lib/rate-limit-fallback";
 
 vi.mock("@/lib/cost-guard", () => ({
@@ -246,5 +251,64 @@ describe("API /api/shops", () => {
     const parsedBody = JSON.parse(fetchOpts.body as string);
     expect(parsedBody.textQuery).toBe("istanbul kebab");
     expect(parsedBody.textQuery).not.toContain("OR");
+  });
+
+  test("accepts expanded portrait bounds (initial, normal, drill-down) within MAX_BOUNDS_SPAN_DEG without pagination", async () => {
+    process.env.GOOGLE_PLACES_BACKEND_KEY = "test-google-key";
+    const portraitViewport = {
+      neLat: 45.476,
+      swLat: 45.452,
+      neLng: 9.198,
+      swLng: 9.183,
+    };
+
+    for (const ratio of [INITIAL_EXPAND_PADDING_RATIO, DRILLDOWN_EXPAND_PADDING_RATIO]) {
+      const expanded = expandBounds(portraitViewport, ratio);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          places: [{ id: "place_exp_1", location: { latitude: 45.465, longitude: 9.19 } }],
+        }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const req = new NextRequest(
+        `http://localhost:3000/api/shops?northeastLat=${expanded.neLat}&southwestLat=${expanded.swLat}&northeastLng=${expanded.neLng}&southwestLng=${expanded.swLng}&zoom=15`,
+        { headers: { "x-turnstile-token": "valid-token" } }
+      );
+      const res = await GET(req);
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.source).toBe("google");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, fetchOpts] = fetchMock.mock.calls[0];
+      expect(fetchOpts.headers["X-Goog-FieldMask"]).toBe("places.id,places.location");
+      const parsedBody = JSON.parse(fetchOpts.body as string);
+      expect(parsedBody.pageSize).toBe(20);
+      expect(parsedBody.pageToken).toBeUndefined();
+    }
+  });
+
+  test("returns google_error with no-store header when Google Places API returns non-OK HTTP status", async () => {
+    process.env.GOOGLE_PLACES_BACKEND_KEY = "test-google-key";
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest(
+      "http://localhost:3000/api/shops?northeastLat=45.5&southwestLat=45.4&northeastLng=9.2&southwestLng=9.1&zoom=14",
+      { headers: { "x-turnstile-token": "valid-token" } }
+    );
+    const res = await GET(req);
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(data).toEqual({ shops: [], source: "google_error" });
+    errSpy.mockRestore();
   });
 });

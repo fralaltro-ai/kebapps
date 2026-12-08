@@ -195,4 +195,45 @@ describe("useTurnstile", () => {
     });
     expect(onError).toHaveBeenCalledTimes(1);
   });
+
+  it("waits for delayed window.turnstile initialization during cold-start execute() and renders widget", async () => {
+    vi.useFakeTimers();
+    try {
+      const delayedApi = window.turnstile;
+      delete window.turnstile;
+
+      render(<Harness />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(mockRender).not.toHaveBeenCalled();
+
+      let tokenPromise!: Promise<string>;
+      await act(async () => {
+        tokenPromise = latestExecute!();
+      });
+
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+
+      window.turnstile = delayedApi;
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+        await Promise.resolve();
+      });
+
+      expect(mockRender).toHaveBeenCalledTimes(1);
+      expect(mockExecute).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        capturedOptions?.callback?.("cold-start-token");
+      });
+
+      await expect(tokenPromise).resolves.toBe("cold-start-token");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -31,6 +31,7 @@ export default function MapSearchBar({
         <input
           type="text"
           aria-label="Cerca luogo o indirizzo"
+          aria-invalid={Boolean(searchError)}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Cerca un luogo o indirizzo (es. Milano)..."
@@ -64,7 +65,10 @@ export default function MapSearchBar({
         </div>
 
         {searchError && (
-          <div className="absolute top-full mt-2 left-0 right-0 bg-destructive text-destructive-foreground px-4 py-3 rounded-2xl text-xs font-bold shadow-dropdown animate-in fade-in slide-in-from-top-2">
+          <div
+            role="alert"
+            className="absolute top-full mt-2 left-0 right-0 bg-destructive text-destructive-foreground px-4 py-3 rounded-2xl text-xs font-bold shadow-dropdown animate-in fade-in slide-in-from-top-2"
+          >
             {searchError}
           </div>
         )}

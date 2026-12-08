@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(sanitizedQuery)}&key=${googleKey}&language=it`;
+    const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(sanitizedQuery)}&key=${googleKey}&language=it&region=it`;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -115,7 +115,11 @@ export async function GET(req: NextRequest) {
 
     const data = await response.json();
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("[Geocode Search] Google API Error:", data.status);
+      console.error(
+        "[Geocode Search] Google API Error:",
+        data.status,
+        typeof data.error_message === "string" ? data.error_message : ""
+      );
       return NextResponse.json(
         { results: [], source: "google_error" },
         { headers: NO_STORE_HEADERS }

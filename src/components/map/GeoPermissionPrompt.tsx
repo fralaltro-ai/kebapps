@@ -68,7 +68,7 @@ export function GeoPermissionPrompt({ onAccept, onDecline }: GeoPermissionPrompt
           <div className="bg-blue-500/10 dark:bg-blue-950/30 p-2.5 sm:p-3.5 rounded-2xl mb-4 sm:mb-6 border border-blue-500/20 flex items-center gap-2.5 sm:gap-3">
             <Shield className="size-5 text-blue-600 dark:text-blue-400 shrink-0" />
             <p className="text-xs text-blue-800 dark:text-blue-300 font-bold text-left leading-tight">
-              Le coordinate GPS restano nella sola scheda aperta (cancellate alla chiusura o revoca) e non vengono salvate su database KebApps. Quando centri la mappa live sulla tua posizione, i dati cartografici dell&apos;area vengono richiesti a Google Maps e il riquadro visibile (arrotondato a una griglia di ~550 m) è inviato a /api/shops. Consenso riservato a utenti di almeno 14 anni (o con consenso genitoriale).
+              Le coordinate GPS restano nella sola scheda aperta (cancellate alla chiusura o revoca) e non vengono salvate su database KebApps. Quando centri la mappa live sulla tua posizione, i dati cartografici dell&apos;area vengono richiesti a Google Maps e un riquadro circostante l&apos;area visibile (arrotondato a una griglia di ~550 m) è inviato a /api/shops. Consenso riservato a utenti di almeno 14 anni (o con consenso genitoriale).
             </p>
           </div>
 

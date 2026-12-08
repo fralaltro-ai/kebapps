@@ -8,6 +8,10 @@ import {
   useShopCache,
   EXPAND_PADDING_RATIO,
   INITIAL_EXPAND_PADDING_RATIO,
+  DRILLDOWN_EXPAND_PADDING_RATIO,
+  MIN_EXPANDED_LAT_SPAN_DEG,
+  MIN_EXPANDED_LNG_SPAN_DEG,
+  MAX_AUTO_EXPANDED_SPAN_DEG,
   type KebabShop,
 } from "../useShopCache";
 import { MAX_BOUNDS_SPAN_DEG } from "@/lib/map-proxy-config";
@@ -32,61 +36,73 @@ describe("useShopCache helpers", () => {
   });
 
   describe("expandBounds", () => {
-    it("expands viewport with minimal 5% buffer and quantizes outward to BOUNDS_QUANTIZATION_DEG (0.005)", () => {
+    it("expands close-zoom viewport to guaranteed minimum span and quantizes outward to BOUNDS_QUANTIZATION_DEG (0.005)", () => {
       const input = {
         neLat: 45.48,
         neLng: 9.20,
         swLat: 45.46,
         swLng: 9.18,
       };
-      // latSpan = 0.02, lngSpan = 0.02 => 5% padding = 0.001, quantized outward to 0.005 grid
       const result = expandBounds(input);
 
-      expect(EXPAND_PADDING_RATIO).toBe(0.05);
+      expect(EXPAND_PADDING_RATIO).toBe(0.75);
+      expect(MIN_EXPANDED_LAT_SPAN_DEG).toBe(0.08);
+      expect(MIN_EXPANDED_LNG_SPAN_DEG).toBe(0.1);
+      expect(MAX_AUTO_EXPANDED_SPAN_DEG).toBe(0.55);
       expect(BOUNDS_QUANTIZATION_DEG).toBe(0.005);
-      expect(result.neLat).toBeCloseTo(45.485, 5);
-      expect(result.swLat).toBeCloseTo(45.455, 5);
-      expect(result.neLng).toBeCloseTo(9.205, 5);
-      expect(result.swLng).toBeCloseTo(9.175, 5);
-      expect(result.neLat - result.swLat).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
-      expect(result.neLng - result.swLng).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
+
+      const latSpan = result.neLat - result.swLat;
+      const lngSpan = result.neLng - result.swLng;
+      expect(latSpan).toBeGreaterThanOrEqual(MIN_EXPANDED_LAT_SPAN_DEG - 1e-6);
+      expect(lngSpan).toBeGreaterThanOrEqual(MIN_EXPANDED_LNG_SPAN_DEG - 1e-6);
+      expect(latSpan).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
+      expect(lngSpan).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
+      expect(latSpan).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
+      expect(lngSpan).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
+      // Quantized to 0.005° grid
+      expect(Math.round(result.neLat / BOUNDS_QUANTIZATION_DEG) * BOUNDS_QUANTIZATION_DEG).toBeCloseTo(result.neLat, 5);
+      expect(Math.round(result.swLat / BOUNDS_QUANTIZATION_DEG) * BOUNDS_QUANTIZATION_DEG).toBeCloseTo(result.swLat, 5);
     });
 
-    it("keeps INITIAL_EXPAND_PADDING_RATIO at 0.05 (no 9x out-of-viewport prefetch)", () => {
+    it("applies wider INITIAL_EXPAND_PADDING_RATIO (0.85) bounded below MAX_AUTO_EXPANDED_SPAN_DEG", () => {
       const input = {
-        neLat: 45.48,
-        neLng: 9.20,
-        swLat: 45.46,
-        swLng: 9.18,
+        neLat: 45.55,
+        neLng: 9.28,
+        swLat: 45.39,
+        swLng: 9.10,
       };
       const result = expandBounds(input, INITIAL_EXPAND_PADDING_RATIO);
 
-      expect(INITIAL_EXPAND_PADDING_RATIO).toBe(0.05);
-      expect(result.neLat).toBeCloseTo(45.485, 5);
-      expect(result.swLat).toBeCloseTo(45.455, 5);
-      expect(result.neLng).toBeCloseTo(9.205, 5);
-      expect(result.swLng).toBeCloseTo(9.175, 5);
-      expect(result.neLat - result.swLat).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
-      expect(result.neLng - result.swLng).toBeLessThanOrEqual(MAX_BOUNDS_SPAN_DEG);
+      expect(INITIAL_EXPAND_PADDING_RATIO).toBe(0.85);
+      const latSpan = result.neLat - result.swLat;
+      const lngSpan = result.neLng - result.swLng;
+      expect(latSpan).toBeGreaterThan(0.16);
+      expect(lngSpan).toBeGreaterThan(0.18);
+      expect(latSpan).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
+      expect(lngSpan).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
+      expect(latSpan).toBeLessThan(MAX_BOUNDS_SPAN_DEG);
+      expect(lngSpan).toBeLessThan(MAX_BOUNDS_SPAN_DEG);
     });
 
-    it("covers original portrait viewport cleanly and snaps edges to the 0.005 degree grid", () => {
-      const input = {
-        neLat: 45.50,
-        swLat: 45.40,
-        neLng: 9.20,
-        swLng: 9.16,
+    it("expands portrait smartphone viewports at zoom 14-16 to reduce API calls while keeping tight saturated drill-down", () => {
+      // Portrait mobile at zoom ~15: narrow lngSpan (~0.015), taller latSpan (~0.024)
+      const portraitZoom15 = {
+        neLat: 45.476,
+        swLat: 45.452,
+        neLng: 9.198,
+        swLng: 9.183,
       };
-      const result = expandBounds(input);
+      const normalExpanded = expandBounds(portraitZoom15, EXPAND_PADDING_RATIO);
+      expect(normalExpanded.neLat - normalExpanded.swLat).toBeGreaterThanOrEqual(MIN_EXPANDED_LAT_SPAN_DEG - 1e-6);
+      expect(normalExpanded.neLng - normalExpanded.swLng).toBeGreaterThanOrEqual(MIN_EXPANDED_LNG_SPAN_DEG - 1e-6);
+      expect(normalExpanded.neLat - normalExpanded.swLat).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
 
-      expect(result.neLat).toBeGreaterThanOrEqual(input.neLat);
-      expect(result.swLat).toBeLessThanOrEqual(input.swLat);
-      expect(result.neLng).toBeGreaterThanOrEqual(input.neLng);
-      expect(result.swLng).toBeLessThanOrEqual(input.swLng);
-      expect(result.neLat).toBeCloseTo(45.505, 5);
-      expect(result.swLat).toBeCloseTo(45.395, 5);
-      expect(result.neLng).toBeCloseTo(9.205, 5);
-      expect(result.swLng).toBeCloseTo(9.155, 5);
+      const drilldownExpanded = expandBounds(portraitZoom15, DRILLDOWN_EXPAND_PADDING_RATIO);
+      expect(DRILLDOWN_EXPAND_PADDING_RATIO).toBe(0.1);
+      expect(drilldownExpanded.neLat - drilldownExpanded.swLat).toBeLessThan(0.05);
+      expect(drilldownExpanded.neLng - drilldownExpanded.swLng).toBeLessThan(0.04);
+      expect(drilldownExpanded.neLat).toBeGreaterThanOrEqual(portraitZoom15.neLat);
+      expect(drilldownExpanded.swLat).toBeLessThanOrEqual(portraitZoom15.swLat);
     });
 
     it("clamps wide viewports (latSpan=1.0, lngSpan=1.5) so span <= MAX_BOUNDS_SPAN_DEG (1.2) while preserving center", () => {
@@ -102,7 +118,7 @@ describe("useShopCache helpers", () => {
       const resLatSpan = result.neLat - result.swLat;
       const resLngSpan = result.neLng - result.swLng;
 
-      expect(resLatSpan).toBeCloseTo(1.10, 4);
+      expect(resLatSpan).toBeGreaterThanOrEqual(1.0);
       expect(resLatSpan).toBeLessThanOrEqual(maxAllowed);
       expect(resLngSpan).toBeCloseTo(maxAllowed, 4);
 
@@ -217,14 +233,14 @@ describe("useShopCache helpers", () => {
         );
       });
 
-      // Small micro-pan within 0.005 quantized grid buffer stays cached
-      const microPannedViewport = makeLatLngBounds({
-        neLat: 45.483,
-        neLng: 9.203,
-        swLat: 45.463,
-        swLng: 9.183,
+      // Medium pan (+0.025 deg) remains inside the widened cached region -> no refetch
+      const mediumPannedViewport = makeLatLngBounds({
+        neLat: 45.505,
+        neLng: 9.225,
+        swLat: 45.485,
+        swLng: 9.205,
       });
-      expect(result.current.shouldFetch(microPannedViewport, 14)).toBe(false);
+      expect(result.current.shouldFetch(mediumPannedViewport, 14)).toBe(false);
 
       // Zoom-in inside cached region stays cached
       const zoomedInViewport = makeLatLngBounds({
@@ -235,12 +251,12 @@ describe("useShopCache helpers", () => {
       });
       expect(result.current.shouldFetch(zoomedInViewport, 15)).toBe(false);
 
-      // Large out-of-viewport pan (0.015 deg) fetches because no 9x prefetch occurred
+      // Large pan outside the widened cached region (+0.08 deg) triggers a fresh fetch
       const farPannedViewport = makeLatLngBounds({
-        neLat: 45.495,
-        neLng: 9.215,
-        swLat: 45.475,
-        swLng: 9.195,
+        neLat: 45.56,
+        neLng: 9.28,
+        swLat: 45.54,
+        swLng: 9.26,
       });
       expect(result.current.shouldFetch(farPannedViewport, 14)).toBe(true);
     });
