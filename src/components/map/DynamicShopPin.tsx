@@ -5,14 +5,12 @@ import { useTheme } from "next-themes";
 import { Bookmark, Star } from "lucide-react";
 
 export type PersonalPinStatus = "unvisited" | "wishlist" | "visited";
-export type PinDensity = "compact" | "normal";
 
 interface DynamicShopPinProps {
   status?: PersonalPinStatus;
   personalRating?: number | null;
   inWishlist?: boolean;
   isSelected?: boolean;
-  density?: PinDensity;
   shopLabel?: string | null;
 }
 
@@ -21,7 +19,6 @@ export function DynamicShopPin({
   personalRating = null,
   inWishlist = false,
   isSelected = false,
-  density = "normal",
   shopLabel = null,
 }: DynamicShopPinProps) {
   const { resolvedTheme } = useTheme();
@@ -35,20 +32,12 @@ export function DynamicShopPin({
     mounted && resolvedTheme === "dark" ? "/icons/kebab-marker-dark.svg" : "/icons/kebab-marker.svg";
 
   const pinSize = isSelected
-    ? density === "compact"
-      ? 42
-      : 46
+    ? 58
     : status === "visited"
-      ? density === "compact"
-        ? 36
-        : 42
+      ? 52
       : status === "wishlist"
-        ? density === "compact"
-          ? 34
-          : 40
-        : density === "compact"
-          ? 30
-          : 36;
+        ? 50
+        : 48;
 
   const headRingClass =
     status === "visited"
@@ -71,16 +60,15 @@ export function DynamicShopPin({
 
   return (
     <div
-      className="relative w-11 h-11 flex items-end justify-center group cursor-pointer transition-transform duration-150 flat-press pointer-events-auto select-none font-quicksand"
+      className="relative w-12 h-12 overflow-visible flex items-end justify-center group cursor-pointer transition-transform duration-150 flat-press pointer-events-auto select-none font-quicksand"
       role="button"
       tabIndex={0}
       aria-label={accessibleLabel}
       data-pin-status={status}
-      data-pin-density={density}
       data-pin-size={pinSize}
     >
       <div
-        className="relative flex items-end justify-center transition-all duration-150"
+        className="relative flex items-end justify-center"
         style={{ width: pinSize, height: pinSize }}
       >
         {status === "visited" && (

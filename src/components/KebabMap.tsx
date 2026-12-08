@@ -24,7 +24,6 @@ import {
   mergeShopsById,
   EXPAND_PADDING_RATIO,
   INITIAL_EXPAND_PADDING_RATIO,
-  DRILLDOWN_EXPAND_PADDING_RATIO,
   type ExpandedBounds,
   type KebabShop,
 } from "@/hooks/useShopCache";
@@ -67,6 +66,8 @@ const defaultCenter = {
   lat: 41.9028,
   lng: 12.4964,
 };
+
+const DEFAULT_MAP_ZOOM = 15;
 
 function isValidLatLng(lat: number, lng: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
@@ -367,7 +368,7 @@ function InteractiveGoogleKebabMap({
 
   const { isLoaded, loadError } = useJsApiLoader(loaderConfig);
   const { success: toastSuccess } = useToast();
-  const { shouldFetch: shouldFetchShops, isSaturatedDrilldown, getCachedShops, setCache } = useShopCache({
+  const { shouldFetch: shouldFetchShops, getCachedShops, setCache } = useShopCache({
     onHydrated: (hydrated) => {
       if (hydrated.length > 0) {
         setShops((prev) => mergeShopsById(prev, hydrated));
@@ -401,6 +402,14 @@ function InteractiveGoogleKebabMap({
   const [loadingShops, setLoadingShops] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [showOverlay, setShowOverlay] = useState(true);
+  const [hasInitialShopsLoaded, setHasInitialShopsLoaded] = useState(false);
+  const hasInitialShopsLoadedRef = useRef(false);
+  const markInitialShopsSettled = useCallback(() => {
+    if (!hasInitialShopsLoadedRef.current) {
+      hasInitialShopsLoadedRef.current = true;
+      setHasInitialShopsLoaded(true);
+    }
+  }, []);
   // Dedicated invisible "execute"-mode widgets for on-submit geocoding and viewport shop proxy.
   const geocodeTurnstile = useTurnstile({ action: "geocode_search", execution: "execute" });
   const geocodeTurnstileExecuteRef = useRef(geocodeTurnstile.execute);
@@ -564,7 +573,14 @@ function InteractiveGoogleKebabMap({
     return defaultCenter;
   });
   const hasSavedSessionCenterRef = useRef(Boolean(getMapSession().center));
+  const [showGeoPrompt, setShowGeoPrompt] = useState(
+    () => !hasValidParams && !hasSavedSessionCenterRef.current && readGpsConsentStatus() === "pending"
+  );
+  const isWaitingForGpsPrompt =
+    showGeoPrompt && !hasValidParams && !hasSavedSessionCenterRef.current;
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const inFlightExpandedBoundsRef = useRef<ExpandedBounds | null>(null);
   const awaitingFixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resolveInitialFix = useCallback(() => {
@@ -621,9 +637,9 @@ function InteractiveGoogleKebabMap({
       setUserLocation(pos);
       setLocationError(null);
     }
-    resolveInitialFix();
 
-    // Center map on user's GPS position AT MOST ONCE per mount before user pans.
+    // Center map on user's GPS position before resolving initial fix so the map
+    // effect never fires a fetch against the stale fallback center first.
     if (!hasValidParams && !hasUserPanned.current && !isInitialCenterSet.current) {
       isInitialCenterSet.current = true;
       const currentMap = mapRef.current;
@@ -633,6 +649,33 @@ function InteractiveGoogleKebabMap({
           ? calculateHaversineDistance({ lat: cur.lat(), lng: cur.lng() }, pos)
           : Infinity;
         if (distFromCurrentCenterKm > 0.1) {
+          if (!hasInitialShopsLoadedRef.current && initialFetchStatusRef.current === "in_flight") {
+            abortControllerRef.current?.abort();
+            initialFetchStatusRef.current = "idle";
+          }
+          currentMap.setCenter(pos);
+          scheduleProgrammaticCenterFallback(pos);
+        }
+      } else {
+        pendingInitialGpsCenterRef.current = pos;
+      }
+    } else if (
+      !hasValidParams &&
+      !hasUserPanned.current &&
+      !hasInitialShopsLoadedRef.current &&
+      movedSignificantly
+    ) {
+      const currentMap = mapRef.current;
+      if (currentMap) {
+        const cur = currentMap.getCenter();
+        const distFromCurrentCenterKm = cur
+          ? calculateHaversineDistance({ lat: cur.lat(), lng: cur.lng() }, pos)
+          : Infinity;
+        if (distFromCurrentCenterKm > 0.1) {
+          if (initialFetchStatusRef.current === "in_flight") {
+            abortControllerRef.current?.abort();
+            initialFetchStatusRef.current = "idle";
+          }
           currentMap.setCenter(pos);
           scheduleProgrammaticCenterFallback(pos);
         }
@@ -640,17 +683,17 @@ function InteractiveGoogleKebabMap({
         pendingInitialGpsCenterRef.current = pos;
       }
     }
+
+    resolveInitialFix();
   }, [hasValidParams, resolveInitialFix, scheduleProgrammaticCenterFallback]);
 
-  const [zoom] = useState(() => getMapSession().zoom || 14);
-  const [displayZoom, setDisplayZoom] = useState<number>(zoom);
+  const [zoom] = useState(() => Math.max(MIN_MAP_ZOOM, getMapSession().zoom || DEFAULT_MAP_ZOOM));
 
   useEffect(() => {
     if (map && hasValidParams) {
       const lat = parseFloat(paramLat!);
       const lng = parseFloat(paramLng!);
       isInitialCenterSet.current = true;
-      setDisplayZoom(17);
       map.moveCamera({ center: { lat, lng }, zoom: 17 });
     }
   }, [map, hasValidParams, paramLat, paramLng]);
@@ -691,7 +734,6 @@ function InteractiveGoogleKebabMap({
   const [showDisambiguationModal, setShowDisambiguationModal] = useState(false);
 
   const { status: gpsConsentStatus, grantGpsConsent, denyGpsConsent } = useGpsConsent();
-  const [showGeoPrompt, setShowGeoPrompt] = useState(false);
   
   const startTracking = useCallback((options?: { forcePrompt?: boolean }) => {
     // Check for explicit consent in localStorage
@@ -775,9 +817,13 @@ function InteractiveGoogleKebabMap({
     grantGpsConsent();
     setShowGeoPrompt(false);
     setLocationError(null);
+    if (!hasInitialShopsLoadedRef.current && !hasValidParams && !getInitialPosition()) {
+      awaitingInitialFixRef.current = true;
+      setAwaitingInitialFix(true);
+    }
     void requestPermission();
     startTracking({ forcePrompt: true });
-  }, [grantGpsConsent, requestPermission, startTracking]);
+  }, [grantGpsConsent, hasValidParams, requestPermission, startTracking]);
 
   const handleGeoDecline = useCallback(() => {
     denyGpsConsent();
@@ -829,7 +875,6 @@ function InteractiveGoogleKebabMap({
 
       resolveInitialFix();
       const targetZoom = Math.max(MIN_MAP_ZOOM, zoomLevel);
-      setDisplayZoom((prev) => (prev === targetZoom ? prev : targetZoom));
 
       if (areaIdleFallbackRef.current) {
         clearTimeout(areaIdleFallbackRef.current);
@@ -1211,8 +1256,6 @@ function InteractiveGoogleKebabMap({
   };
 
   const [unverifiedPlace, setUnverifiedPlace] = useState<{placeId: string, latLng: google.maps.LatLngLiteral} | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const inFlightExpandedBoundsRef = useRef<ExpandedBounds | null>(null);
   const watchIdRef = useRef<number | null>(null);
 
   const onMapClick = useCallback((e: google.maps.MapMouseEvent & { placeId?: string }) => {
@@ -1434,6 +1477,7 @@ function InteractiveGoogleKebabMap({
         setShops((prev) => mergeShopsById(prev, cached));
       }
       initialFetchStatusRef.current = "completed";
+      markInitialShopsSettled();
       setShopsFetchError(null);
       finishAreaFocus();
       return;
@@ -1455,30 +1499,24 @@ function InteractiveGoogleKebabMap({
       return;
     }
 
-    const isDrilldown =
-      !isInitialFetch && !isAreaFocus && isSaturatedDrilldown(viewportBounds, zoomLevel);
-    const expanded = isDrilldown
-      ? expandBounds(viewportBounds, {
-          paddingRatio: DRILLDOWN_EXPAND_PADDING_RATIO,
-          minLatSpanDeg: 0,
-          minLngSpanDeg: 0,
-        })
-      : expandBounds(
-          viewportBounds,
-          isInitialFetch || isAreaFocus
-            ? INITIAL_EXPAND_PADDING_RATIO
-            : EXPAND_PADDING_RATIO
-        );
+    const expanded = expandBounds(
+      viewportBounds,
+      isInitialFetch || isAreaFocus
+        ? INITIAL_EXPAND_PADDING_RATIO
+        : EXPAND_PADDING_RATIO
+    );
     const boundsKey = `${expanded.swLat.toFixed(3)}_${expanded.swLng.toFixed(3)}_${expanded.neLat.toFixed(3)}_${expanded.neLng.toFixed(3)}_z${zoomLevel}`;
     const now = Date.now();
 
     if (!bypassCache && !isAreaFocus) {
       if (now < globalRateLimitUntilRef.current) {
+        if (isInitialFetch) markInitialShopsSettled();
         finishAreaFocus();
         return;
       }
       const cooldownUntil = failedBoundsCooldownRef.current.get(boundsKey) ?? 0;
       if (now < cooldownUntil) {
+        if (isInitialFetch) markInitialShopsSettled();
         finishAreaFocus();
         return;
       }
@@ -1487,6 +1525,7 @@ function InteractiveGoogleKebabMap({
       );
       if (recentNetworkFetchesRef.current.length >= 12) {
         console.warn("[KebabMap] Automatic shop fetch budget exceeded (12/min); pausing background fetches.");
+        if (isInitialFetch) markInitialShopsSettled();
         finishAreaFocus();
         return;
       }
@@ -1558,6 +1597,7 @@ function InteractiveGoogleKebabMap({
           if (initialFetchStatusRef.current === "in_flight") {
             initialFetchStatusRef.current = "idle";
           }
+          markInitialShopsSettled();
         }
         return;
       }
@@ -1590,6 +1630,7 @@ function InteractiveGoogleKebabMap({
             if (initialFetchStatusRef.current === "in_flight") {
               initialFetchStatusRef.current = "idle";
             }
+            markInitialShopsSettled();
           }
         } else {
           setCache(expanded, fetchedShops, {
@@ -1600,12 +1641,14 @@ function InteractiveGoogleKebabMap({
           initialFetchStatusRef.current = "completed";
           emptyRetryCount.current.delete(boundsKey);
           setShopsFetchError(null);
+          markInitialShopsSettled();
         }
       } else if (response.status === 429) {
         console.warn("[KebabMap] Shops fetch rate-limited (429); cooling down for 30s.");
         globalRateLimitUntilRef.current = Date.now() + 30_000;
         initialFetchStatusRef.current = "completed";
         setShopsFetchError("Troppe richieste in breve tempo. Attendi qualche secondo e riprova.");
+        markInitialShopsSettled();
       } else if (response.status === 400) {
         console.warn("[KebabMap] Shops fetch rejected (400); cooling down bounds.");
         failedBoundsCooldownRef.current.set(boundsKey, Date.now() + 30_000);
@@ -1613,6 +1656,7 @@ function InteractiveGoogleKebabMap({
         if (initialFetchStatusRef.current === "in_flight") {
           initialFetchStatusRef.current = "idle";
         }
+        markInitialShopsSettled();
       } else if (response.status === 403) {
         console.warn("[KebabMap] Shops fetch Turnstile rejected (403); resetting widget.");
         shopsTurnstileResetRef.current();
@@ -1623,6 +1667,7 @@ function InteractiveGoogleKebabMap({
           if (initialFetchStatusRef.current === "in_flight") {
             initialFetchStatusRef.current = "idle";
           }
+          markInitialShopsSettled();
         }
       } else {
         if (response.status >= 500) {
@@ -1637,6 +1682,7 @@ function InteractiveGoogleKebabMap({
           if (initialFetchStatusRef.current === "in_flight") {
             initialFetchStatusRef.current = "idle";
           }
+          markInitialShopsSettled();
         }
       }
     } catch (error: unknown) {
@@ -1660,6 +1706,7 @@ function InteractiveGoogleKebabMap({
         if (initialFetchStatusRef.current === "in_flight") {
           initialFetchStatusRef.current = "idle";
         }
+        markInitialShopsSettled();
       }
     } finally {
       if (abortControllerRef.current === abortController) {
@@ -1670,7 +1717,7 @@ function InteractiveGoogleKebabMap({
         }
       }
     }
-  }, [shouldFetchShops, isSaturatedDrilldown, getCachedShops, setCache, consumeShopsTurnstileToken, restoreUnusedShopsToken]);
+  }, [shouldFetchShops, getCachedShops, setCache, consumeShopsTurnstileToken, restoreUnusedShopsToken, markInitialShopsSettled]);
 
   fetchShopsRef.current = fetchShops;
 
@@ -1682,34 +1729,43 @@ function InteractiveGoogleKebabMap({
     [removeReviewForShop, toastSuccess]
   );
 
-  const isMapSurfaceReady = isLoaded && Boolean(map);
+  const isMapReady =
+    isLoaded &&
+    Boolean(map) &&
+    !awaitingInitialFix &&
+    !isWaitingForGpsPrompt &&
+    hasInitialShopsLoaded;
 
   useEffect(() => {
-    if (isMapSurfaceReady) {
+    if (isMapReady) {
       setIsInitialLoading(false);
       if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
-      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 250);
+      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 300);
     }
-  }, [isMapSurfaceReady]);
+  }, [isMapReady]);
 
   useEffect(() => {
+    if (!isLoaded || isWaitingForGpsPrompt || hasInitialShopsLoaded) return;
     failSafeTimerRef.current = setTimeout(() => {
       resolveInitialFix();
+      markInitialShopsSettled();
       setIsInitialLoading(false);
       if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
-      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 250);
-    }, 4000);
+      initialOverlayTimerRef.current = setTimeout(() => setShowOverlay(false), 300);
+    }, 12000);
     return () => {
-      if (failSafeTimerRef.current) clearTimeout(failSafeTimerRef.current);
-      if (initialOverlayTimerRef.current) clearTimeout(initialOverlayTimerRef.current);
+      if (failSafeTimerRef.current) {
+        clearTimeout(failSafeTimerRef.current);
+        failSafeTimerRef.current = null;
+      }
     };
-  }, [resolveInitialFix]);
+  }, [isLoaded, isWaitingForGpsPrompt, hasInitialShopsLoaded, resolveInitialFix, markInitialShopsSettled]);
 
   useEffect(() => {
     if (!awaitingInitialFix) return;
     awaitingFixTimerRef.current = setTimeout(() => {
       resolveInitialFix();
-    }, 1800);
+    }, 5000);
     return () => {
       if (awaitingFixTimerRef.current) {
         clearTimeout(awaitingFixTimerRef.current);
@@ -1721,6 +1777,7 @@ function InteractiveGoogleKebabMap({
   useEffect(() => {
     if (
       !awaitingInitialFix &&
+      !isWaitingForGpsPrompt &&
       map &&
       !isRoutingActive &&
       initialFetchStatusRef.current === "idle" &&
@@ -1732,7 +1789,7 @@ function InteractiveGoogleKebabMap({
         void fetchShops(bounds, { isInitialFetch: true });
       }
     }
-  }, [awaitingInitialFix, map, isRoutingActive, fetchShops]);
+  }, [awaitingInitialFix, isWaitingForGpsPrompt, map, isRoutingActive, fetchShops]);
 
   useEffect(() => {
     if (paramShopId && shops.length > 0 && lastSelectedShopId.current !== paramShopId) {
@@ -1890,11 +1947,6 @@ function InteractiveGoogleKebabMap({
       if (currentZoom && currentCenter) {
         saveMapSession({ lat: currentCenter.lat(), lng: currentCenter.lng() }, currentZoom);
       }
-      
-      if (currentZoom !== undefined) {
-        const roundedZoom = Math.max(MIN_MAP_ZOOM, Math.round(currentZoom));
-        setDisplayZoom((prev) => (prev === roundedZoom ? prev : roundedZoom));
-      }
 
       if (currentZoom !== undefined && currentZoom < MIN_MAP_ZOOM) {
         activeMap.setZoom(MIN_MAP_ZOOM);
@@ -1913,13 +1965,16 @@ function InteractiveGoogleKebabMap({
           return;
         }
 
-        if (awaitingInitialFixRef.current) {
+        if (awaitingInitialFixRef.current || isWaitingForGpsPrompt) {
           return;
         }
 
         if (initialFetchStatusRef.current === "idle") {
           void fetchShops(bounds, { isInitialFetch: true });
         } else {
+          if (!shouldFetchShops(bounds, currentZoom)) {
+            return;
+          }
           if (timeoutRef.current) clearTimeout(timeoutRef.current);
           timeoutRef.current = setTimeout(() => {
             const latestBounds = (mapRef.current ?? activeMap).getBounds();
@@ -1930,7 +1985,7 @@ function InteractiveGoogleKebabMap({
         }
       }
     }
-  }, [map, isRoutingActive, fetchShops, saveMapSession]);
+  }, [map, isRoutingActive, isWaitingForGpsPrompt, shouldFetchShops, fetchShops, saveMapSession]);
 
   useEffect(() => {
     return () => {
@@ -2022,8 +2077,6 @@ function InteractiveGoogleKebabMap({
     });
   }, [shops, userReviewsMap, userWishlistMap]);
 
-  const pinDensity = displayZoom <= 14 ? "compact" : "normal";
-
   return (
     <div className="relative w-full h-full">
       <div ref={geocodeTurnstile.containerRef} />
@@ -2042,7 +2095,7 @@ function InteractiveGoogleKebabMap({
           onUseLocalView={onFallbackToLocal}
         />
       ) : !isLoaded ? (
-        <MapLoadingScreen title="Caricamento Google Maps..." subtitle="Inizializzazione SDK" />
+        <MapLoadingScreen title="Ricerca locali in corso..." subtitle="Caricamento Google Maps..." />
       ) : typeof window === "undefined" || typeof window.google?.maps?.Map !== "function" ? (
         <MapSdkFallbackCard
           message="Google Maps SDK caricato in modo incompleto (google.maps.Map non disponibile)."
@@ -2050,14 +2103,15 @@ function InteractiveGoogleKebabMap({
           onUseLocalView={onFallbackToLocal}
         />
       ) : (
-    <div
-      ref={containerRef}
-      className={`relative w-full h-full font-quicksand ${
-        !isMapSurfaceReady ? "pointer-events-none select-none" : ""
-      }`}
-      aria-hidden={!isMapSurfaceReady ? "true" : undefined}
-      data-map-container
-    >
+        <>
+          <div
+            ref={containerRef}
+            className={`relative w-full h-full font-quicksand ${
+              isInitialLoading ? "pointer-events-none select-none" : ""
+            }`}
+            aria-hidden={isInitialLoading ? "true" : undefined}
+            data-map-container
+          >
       <style jsx global>{`
         .search-results-dropdown {
           animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -2115,7 +2169,6 @@ function InteractiveGoogleKebabMap({
                   personalRating={personalRating}
                   inWishlist={inWishlist}
                   isSelected={isSelected}
-                  density={pinDensity}
                   shopLabel={
                     existingReview?.shop_label ??
                     userWishlistMap?.get(shop.place_id)?.shop_label ??
@@ -2230,7 +2283,7 @@ function InteractiveGoogleKebabMap({
         className="absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 w-[calc(100%-1.5rem)] max-w-md pointer-events-none font-quicksand"
         style={{ top: searchTopOffset + 56 }}
       >
-        {!isRoutingActive && !locationError && !shopsFetchError && (awaitingInitialFix || loadingShops) && (
+        {!isInitialLoading && !isRoutingActive && !locationError && !shopsFetchError && (awaitingInitialFix || loadingShops) && (
           <div
             role="status"
             aria-live="polite"
@@ -2401,16 +2454,21 @@ function InteractiveGoogleKebabMap({
       )}
 
       {isAreaLoading && <MapAreaLoadingModal />}
+          </div>
 
-      {showOverlay && (
-        <MapLoadingScreen
-          isOverlay
-          isInitialLoading={isInitialLoading}
-          title="Preparazione mappa..."
-          subtitle="Inizializzazione vista"
-        />
-      )}
-    </div>
+          {showOverlay && (
+            <MapLoadingScreen
+              isOverlay
+              isInitialLoading={isInitialLoading}
+              title="Ricerca locali in corso..."
+              subtitle={
+                awaitingInitialFix
+                  ? "Rilevamento posizione GPS..."
+                  : "Caricamento locali nella tua zona..."
+              }
+            />
+          )}
+        </>
       )}
 
       {showGeoPrompt && (

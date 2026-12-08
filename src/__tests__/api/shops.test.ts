@@ -9,8 +9,8 @@ import {
 } from "@/lib/map-proxy-config";
 import {
   expandBounds,
+  EXPAND_PADDING_RATIO,
   INITIAL_EXPAND_PADDING_RATIO,
-  DRILLDOWN_EXPAND_PADDING_RATIO,
 } from "@/hooks/useShopCache";
 import { resetRateLimitFallbackForTests } from "@/lib/rate-limit-fallback";
 
@@ -262,7 +262,7 @@ describe("API /api/shops", () => {
       swLng: 9.183,
     };
 
-    for (const ratio of [INITIAL_EXPAND_PADDING_RATIO, DRILLDOWN_EXPAND_PADDING_RATIO]) {
+    for (const ratio of [INITIAL_EXPAND_PADDING_RATIO, EXPAND_PADDING_RATIO]) {
       const expanded = expandBounds(portraitViewport, ratio);
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,

@@ -375,7 +375,7 @@ export default function ShopInfoCard({
                   onChange={(e) => setShopLabelInput(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   placeholder="Inserisci il nome del locale..."
-                  className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-base sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -450,7 +450,7 @@ export default function ShopInfoCard({
                 rows={2}
                 placeholder="Nota personale (opzionale)..."
                 onClick={(e) => e.stopPropagation()}
-                className="w-full rounded-xl bg-card border border-border px-2.5 py-2 text-sm sm:text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
+                className="w-full rounded-xl bg-card border border-border px-2.5 py-2 text-base sm:text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
               />
 
               <button
@@ -497,7 +497,7 @@ export default function ShopInfoCard({
                 value={wishlistLabelInput}
                 onChange={(e) => setWishlistLabelInput(e.target.value)}
                 placeholder="Es. Sultan Kebap..."
-                className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-sm sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] rounded-xl bg-card border border-border px-3 py-2 text-base sm:text-xs font-bold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
               <div className="flex gap-2">
                 <button

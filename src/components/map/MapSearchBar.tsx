@@ -35,7 +35,7 @@ export default function MapSearchBar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Cerca un luogo o indirizzo (es. Milano)..."
-          className="w-full h-12 pl-4 pr-24 bg-card/95 backdrop-blur-2xl border-2 border-primary/20 rounded-2xl shadow-dropdown text-sm font-bold text-foreground focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-muted-foreground"
+          className="w-full h-12 pl-4 pr-24 bg-card/95 backdrop-blur-2xl border-2 border-primary/20 rounded-2xl shadow-dropdown text-base sm:text-sm font-bold text-foreground focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-muted-foreground"
         />
         
         <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">

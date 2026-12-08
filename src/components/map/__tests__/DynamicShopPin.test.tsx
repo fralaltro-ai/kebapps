@@ -8,27 +8,24 @@ describe("DynamicShopPin", () => {
     cleanup();
   });
 
-  it("renders zoom-adaptive compact and normal pixel sizes while keeping a 44x44 touch target", () => {
+  it("renders fixed crisp pixel sizes per pin state with a 48x48 touch target and zero zoom-based resizing", () => {
     const cases = [
-      { status: "unvisited" as const, isSelected: false, density: "compact" as const, expectedSize: "30" },
-      { status: "unvisited" as const, isSelected: false, density: "normal" as const, expectedSize: "36" },
-      { status: "wishlist" as const, isSelected: false, density: "compact" as const, expectedSize: "34" },
-      { status: "wishlist" as const, isSelected: false, density: "normal" as const, expectedSize: "40" },
-      { status: "visited" as const, isSelected: false, density: "compact" as const, expectedSize: "36" },
-      { status: "visited" as const, isSelected: false, density: "normal" as const, expectedSize: "42" },
-      { status: "unvisited" as const, isSelected: true, density: "compact" as const, expectedSize: "42" },
-      { status: "visited" as const, isSelected: true, density: "normal" as const, expectedSize: "46" },
+      { status: "unvisited" as const, isSelected: false, expectedSize: "48" },
+      { status: "wishlist" as const, isSelected: false, expectedSize: "50" },
+      { status: "visited" as const, isSelected: false, expectedSize: "52" },
+      { status: "unvisited" as const, isSelected: true, expectedSize: "58" },
+      { status: "visited" as const, isSelected: true, expectedSize: "58" },
     ];
 
     for (const tc of cases) {
       const { unmount } = render(
-        <DynamicShopPin status={tc.status} isSelected={tc.isSelected} density={tc.density} />
+        <DynamicShopPin status={tc.status} isSelected={tc.isSelected} />
       );
       const pinButton = screen.getByRole("button");
-      expect(pinButton).toHaveAttribute("data-pin-density", tc.density);
+      expect(pinButton).not.toHaveAttribute("data-pin-density");
       expect(pinButton).toHaveAttribute("data-pin-size", tc.expectedSize);
-      expect(pinButton.className).toContain("w-11");
-      expect(pinButton.className).toContain("h-11");
+      expect(pinButton.className).toContain("w-12");
+      expect(pinButton.className).toContain("h-12");
       expect(pinButton.className).toContain("items-end");
       unmount();
     }

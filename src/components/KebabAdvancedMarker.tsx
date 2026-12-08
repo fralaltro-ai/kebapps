@@ -67,8 +67,8 @@ const KebabAdvancedMarker = ({
         div.style.overflow = "visible";
         div.style.display = "block";
       } else {
-        div.style.width = "44px";
-        div.style.height = "44px";
+        div.style.width = "48px";
+        div.style.height = "48px";
         div.style.display = "flex";
         div.style.alignItems = "flex-end";
         div.style.justifyContent = "center";

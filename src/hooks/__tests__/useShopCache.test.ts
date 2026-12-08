@@ -8,7 +8,6 @@ import {
   useShopCache,
   EXPAND_PADDING_RATIO,
   INITIAL_EXPAND_PADDING_RATIO,
-  DRILLDOWN_EXPAND_PADDING_RATIO,
   MIN_EXPANDED_LAT_SPAN_DEG,
   MIN_EXPANDED_LNG_SPAN_DEG,
   MAX_AUTO_EXPANDED_SPAN_DEG,
@@ -84,7 +83,7 @@ describe("useShopCache helpers", () => {
       expect(lngSpan).toBeLessThan(MAX_BOUNDS_SPAN_DEG);
     });
 
-    it("expands portrait smartphone viewports at zoom 14-16 to reduce API calls while keeping tight saturated drill-down", () => {
+    it("expands portrait smartphone viewports at zoom 14-16 cleanly within MAX_AUTO_EXPANDED_SPAN_DEG", () => {
       // Portrait mobile at zoom ~15: narrow lngSpan (~0.015), taller latSpan (~0.024)
       const portraitZoom15 = {
         neLat: 45.476,
@@ -97,12 +96,10 @@ describe("useShopCache helpers", () => {
       expect(normalExpanded.neLng - normalExpanded.swLng).toBeGreaterThanOrEqual(MIN_EXPANDED_LNG_SPAN_DEG - 1e-6);
       expect(normalExpanded.neLat - normalExpanded.swLat).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
 
-      const drilldownExpanded = expandBounds(portraitZoom15, DRILLDOWN_EXPAND_PADDING_RATIO);
-      expect(DRILLDOWN_EXPAND_PADDING_RATIO).toBe(0.1);
-      expect(drilldownExpanded.neLat - drilldownExpanded.swLat).toBeLessThan(0.05);
-      expect(drilldownExpanded.neLng - drilldownExpanded.swLng).toBeLessThan(0.04);
-      expect(drilldownExpanded.neLat).toBeGreaterThanOrEqual(portraitZoom15.neLat);
-      expect(drilldownExpanded.swLat).toBeLessThanOrEqual(portraitZoom15.swLat);
+      const initialExpanded = expandBounds(portraitZoom15, INITIAL_EXPAND_PADDING_RATIO);
+      expect(initialExpanded.neLat).toBeGreaterThanOrEqual(portraitZoom15.neLat);
+      expect(initialExpanded.swLat).toBeLessThanOrEqual(portraitZoom15.swLat);
+      expect(initialExpanded.neLat - initialExpanded.swLat).toBeLessThanOrEqual(MAX_AUTO_EXPANDED_SPAN_DEG + 0.01);
     });
 
     it("clamps wide viewports (latSpan=1.0, lngSpan=1.5) so span <= MAX_BOUNDS_SPAN_DEG (1.2) while preserving center", () => {
@@ -188,7 +185,7 @@ describe("useShopCache helpers", () => {
       expect(result.current.shouldFetch(regionB, 14)).toBe(false);
     });
 
-    it("triggers drill-down fetch only when cached region is saturated and zoom increases by >= 1.5", () => {
+    it("NEVER triggers a refetch on zoom-in inside a cached region even when saturated is true", () => {
       const { result } = renderHook(() => useShopCache());
       const wideViewport = makeLatLngBounds({
         neLat: 45.50,
@@ -208,12 +205,9 @@ describe("useShopCache helpers", () => {
       });
 
       expect(result.current.shouldFetch(subViewport, 14)).toBe(false);
-      expect(result.current.shouldFetch(subViewport, 15)).toBe(true);
-
-      act(() => {
-        result.current.setCache(expandBounds(wideViewport), [], { zoom: 13, saturated: false });
-      });
-      expect(result.current.shouldFetch(subViewport, 16)).toBe(false);
+      expect(result.current.shouldFetch(subViewport, 15)).toBe(false);
+      expect(result.current.shouldFetch(subViewport, 17)).toBe(false);
+      expect(result.current.shouldFetch(subViewport, 19)).toBe(false);
     });
 
     it("avoids refetch on micro-pan/zoom-in inside quantized grid while triggering fetch when panning outside visible bounds", () => {
@@ -298,15 +292,21 @@ describe("useShopCache helpers", () => {
       expect(result.current.shouldFetch(uncoveredCornerViewport, 14)).toBe(true);
     });
 
-    it("reports isSaturatedDrilldown only when region is saturated and zoom rises by >= 1.5", () => {
+    it("triggers fetch when zooming out past cached bounds while staying cached on zoom-in", () => {
       const { result } = renderHook(() => useShopCache());
-      const wideViewport = makeLatLngBounds({
-        neLat: 45.50,
-        neLng: 9.24,
-        swLat: 45.44,
-        swLng: 9.14,
+      const smallBounds = {
+        neLat: 45.48,
+        neLng: 9.20,
+        swLat: 45.46,
+        swLng: 9.18,
+      };
+      const wideZoomOutViewport = makeLatLngBounds({
+        neLat: 45.55,
+        neLng: 9.30,
+        swLat: 45.40,
+        swLng: 9.10,
       });
-      const subViewport = makeLatLngBounds({
+      const zoomedInViewport = makeLatLngBounds({
         neLat: 45.475,
         neLng: 9.195,
         swLat: 45.465,
@@ -314,11 +314,11 @@ describe("useShopCache helpers", () => {
       });
 
       act(() => {
-        result.current.setCache(expandBounds(wideViewport), [], { zoom: 13, saturated: true });
+        result.current.setCache(smallBounds, [], { zoom: 15, saturated: false });
       });
 
-      expect(result.current.isSaturatedDrilldown(subViewport, 14)).toBe(false);
-      expect(result.current.isSaturatedDrilldown(subViewport, 15)).toBe(true);
+      expect(result.current.shouldFetch(zoomedInViewport, 18)).toBe(false);
+      expect(result.current.shouldFetch(wideZoomOutViewport, 13)).toBe(true);
     });
   });
 

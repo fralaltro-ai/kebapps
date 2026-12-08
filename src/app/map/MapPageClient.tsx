@@ -7,25 +7,53 @@ import { MapLoadingScreen } from "@/components/map/MapLoadingScreen";
 const KebabMap = dynamic(() => import("@/components/KebabMap"), {
   ssr: false,
   loading: () => (
-    <MapLoadingScreen title="Caricamento mappa..." subtitle="Preparazione interfaccia" />
+    <MapLoadingScreen title="Ricerca locali in corso..." subtitle="Caricamento mappa..." />
   ),
 });
 
 export default function MapPageClient() {
-  // Physically prevents the document from scrolling/bouncing on this route,
-  // so a vertical drag on the map canvas can never move the page frame
-  // (and with it the absolutely-positioned search bar / GPS button that
-  // live inside [data-map-container]) instead of just panning the map.
+  // Locks document scroll and browser pinch/double-tap zoom on `/map`, leaving
+  // pan & pinch gestures inside `.gm-style` under Google Maps' own controller.
   useEffect(() => {
     document.documentElement.classList.add("route-locked");
+
+    const preventSafariGestureZoom = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const preventNonMapMultiTouch = (e: TouchEvent) => {
+      if (e.touches.length <= 1) return;
+      const target = e.target;
+      if (target instanceof Element && target.closest(".gm-style")) return;
+      e.preventDefault();
+    };
+
+    const preventNonMapWheelZoom = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      const target = e.target;
+      if (target instanceof Element && target.closest(".gm-style")) return;
+      e.preventDefault();
+    };
+
+    document.addEventListener("gesturestart", preventSafariGestureZoom, { passive: false });
+    document.addEventListener("gesturechange", preventSafariGestureZoom, { passive: false });
+    document.addEventListener("gestureend", preventSafariGestureZoom, { passive: false });
+    document.addEventListener("touchmove", preventNonMapMultiTouch, { passive: false });
+    document.addEventListener("wheel", preventNonMapWheelZoom, { passive: false });
+
     return () => {
       document.documentElement.classList.remove("route-locked");
+      document.removeEventListener("gesturestart", preventSafariGestureZoom);
+      document.removeEventListener("gesturechange", preventSafariGestureZoom);
+      document.removeEventListener("gestureend", preventSafariGestureZoom);
+      document.removeEventListener("touchmove", preventNonMapMultiTouch);
+      document.removeEventListener("wheel", preventNonMapWheelZoom);
     };
   }, []);
 
   return (
     <Suspense
-      fallback={<MapLoadingScreen title="Caricamento mappa..." subtitle="Preparazione interfaccia" />}
+      fallback={<MapLoadingScreen title="Ricerca locali in corso..." subtitle="Caricamento mappa..." />}
     >
       <KebabMap />
     </Suspense>

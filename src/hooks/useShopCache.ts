@@ -26,13 +26,11 @@ export type ShopWithCoords = KebabShop;
 const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes viewport freshness; IndexedDB store enforces <= 24h TTL + LRU cap
 export const EXPAND_PADDING_RATIO = 0.75;
 export const INITIAL_EXPAND_PADDING_RATIO = 0.85;
-export const DRILLDOWN_EXPAND_PADDING_RATIO = 0.1;
 export const MIN_EXPANDED_LAT_SPAN_DEG = 0.08;
 export const MIN_EXPANDED_LNG_SPAN_DEG = 0.1;
 export const MAX_AUTO_EXPANDED_SPAN_DEG = 0.55;
 export const BOUNDS_QUANTIZATION_DEG = 0.005; // ~550m grid step so viewport center never leaks exact GPS fix
 const MAX_CACHED_REGIONS = 24;
-const SATURATED_DRILLDOWN_ZOOM_DELTA = 1.5;
 
 export interface ExpandBoundsOptions {
   paddingRatio?: number;
@@ -97,8 +95,7 @@ export function mergeShopsById<T extends { place_id: string }>(
  * for portrait mobile viewports and close zooms, quantizing outward to the ~550m
  * grid (`BOUNDS_QUANTIZATION_DEG`) centered on the viewport (never exact GPS).
  * Applies a balanced automatic span cap (`MAX_AUTO_EXPANDED_SPAN_DEG`) well under
- * `MAX_BOUNDS_SPAN_DEG` (1.2°), while saturated drill-downs keep tight neighborhood
- * bounds (`DRILLDOWN_EXPAND_PADDING_RATIO` without minimum floor).
+ * `MAX_BOUNDS_SPAN_DEG` (1.2°).
  * Clamps expanded latSpan and lngSpan symmetrically around midpoint so neither ever
  * exceeds MAX_BOUNDS_SPAN_DEG * 0.98 (prevents HTTP 400 on /api/shops on wide tablets/desktops at zoom 13).
  */
@@ -140,9 +137,8 @@ export function expandBounds(
     maxAutoSpanDeg = paddingOrOptions.maxAutoSpanDeg ?? MAX_AUTO_EXPANDED_SPAN_DEG;
   } else {
     paddingRatio = Math.max(0, paddingOrOptions);
-    const isTightDrilldown = paddingRatio <= DRILLDOWN_EXPAND_PADDING_RATIO;
-    minLatSpanDeg = isTightDrilldown ? 0 : MIN_EXPANDED_LAT_SPAN_DEG;
-    minLngSpanDeg = isTightDrilldown ? 0 : MIN_EXPANDED_LNG_SPAN_DEG;
+    minLatSpanDeg = MIN_EXPANDED_LAT_SPAN_DEG;
+    minLngSpanDeg = MIN_EXPANDED_LNG_SPAN_DEG;
     maxAutoSpanDeg = MAX_AUTO_EXPANDED_SPAN_DEG;
   }
 
@@ -226,12 +222,13 @@ function isRegionCoveringViewport(
 ): boolean {
   const ne = viewportBounds.getNorthEast();
   const sw = viewportBounds.getSouthWest();
+  const edgeTolerance = 1e-6;
 
   const directlyContained =
-    sw.lat() >= regionBounds.swLat &&
-    sw.lng() >= regionBounds.swLng &&
-    ne.lat() <= regionBounds.neLat &&
-    ne.lng() <= regionBounds.neLng;
+    sw.lat() >= regionBounds.swLat - edgeTolerance &&
+    sw.lng() >= regionBounds.swLng - edgeTolerance &&
+    ne.lat() <= regionBounds.neLat + edgeTolerance &&
+    ne.lng() <= regionBounds.neLng + edgeTolerance;
 
   if (directlyContained) {
     return true;
@@ -315,15 +312,6 @@ function getFreshRegions(cached: SpatialCacheEntry | null): CachedRegion[] {
   return fresh;
 }
 
-function requiresDrilldown(region: CachedRegion, currentZoom?: number): boolean {
-  return Boolean(
-    region.saturated &&
-      currentZoom !== undefined &&
-      region.zoom !== null &&
-      currentZoom >= region.zoom + SATURATED_DRILLDOWN_ZOOM_DELTA
-  );
-}
-
 export function clearMemoryShopCache(): void {
   spatialCache = null;
 }
@@ -373,45 +361,20 @@ export function useShopCache(options?: { onHydrated?: (shops: KebabShop[]) => vo
   }, []);
 
   const shouldFetch = useCallback(
-    (viewportBounds: google.maps.LatLngBounds, currentZoom?: number): boolean => {
+    (viewportBounds: google.maps.LatLngBounds, _currentZoom?: number): boolean => {
+      void _currentZoom;
       const freshRegions = getFreshRegions(lastFetchBoundsRef.current);
       if (freshRegions.length === 0) return true;
 
-      const eligibleRegions = freshRegions.filter(
-        (region) => !requiresDrilldown(region, currentZoom)
-      );
-      if (eligibleRegions.length === 0) return true;
-
-      if (eligibleRegions.some((region) => isRegionCoveringViewport(viewportBounds, region.bounds))) {
+      if (freshRegions.some((region) => isRegionCoveringViewport(viewportBounds, region.bounds))) {
         return false;
       }
 
-      if (isUnionCoveringViewport(viewportBounds, eligibleRegions)) {
+      if (isUnionCoveringViewport(viewportBounds, freshRegions)) {
         return false;
       }
 
       return true;
-    },
-    []
-  );
-
-  const isSaturatedDrilldown = useCallback(
-    (viewportBounds: google.maps.LatLngBounds, currentZoom?: number): boolean => {
-      const freshRegions = getFreshRegions(lastFetchBoundsRef.current);
-      if (freshRegions.length === 0) return false;
-
-      const hasCoveringNonDrilldown = freshRegions.some(
-        (region) =>
-          !requiresDrilldown(region, currentZoom) &&
-          isRegionCoveringViewport(viewportBounds, region.bounds)
-      );
-      if (hasCoveringNonDrilldown) return false;
-
-      return freshRegions.some(
-        (region) =>
-          requiresDrilldown(region, currentZoom) &&
-          isRegionCoveringViewport(viewportBounds, region.bounds)
-      );
     },
     []
   );
@@ -476,5 +439,5 @@ export function useShopCache(options?: { onHydrated?: (shops: KebabShop[]) => vo
     });
   }, []);
 
-  return { shouldFetch, isSaturatedDrilldown, getCachedShops, setCache, invalidateCache };
+  return { shouldFetch, getCachedShops, setCache, invalidateCache };
 }

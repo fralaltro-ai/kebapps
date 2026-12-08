@@ -131,17 +131,26 @@
      pan/pinch (it only blocks double-tap zoom), so the map never needed a
      carve-out. Route-level scroll locking lives in .route-locked below. */
 
-  /* Applied imperatively (see src/app/map/page.tsx) to the routes whose
-     canvas must never let a touch gesture scroll/bounce the document frame. */
+  /* Applied imperatively (see src/app/map/MapPageClient.tsx) to routes whose
+     canvas must lock viewport scrolling and browser page zoom. */
   html.route-locked,
   html.route-locked body {
     overflow: hidden;
     height: 100%;
     overscroll-behavior: none;
+    touch-action: none;
+  }
+  html.route-locked .app-shell-scroll,
+  html.route-locked nav,
+  html.route-locked [data-map-container] {
+    touch-action: none;
   }
   html.route-locked .app-shell-scroll {
     overflow: hidden;
     height: 100%;
+  }
+  html.route-locked .app-scroll {
+    touch-action: pan-y;
   }
 
   /* Standalone PWA shell: lock the root document so iOS/Android never scroll

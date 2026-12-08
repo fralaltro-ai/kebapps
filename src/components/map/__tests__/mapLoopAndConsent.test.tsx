@@ -13,6 +13,7 @@ import MapConsentGate from "@/components/MapConsentGate";
 import { GeoPermissionPrompt } from "@/components/map/GeoPermissionPrompt";
 import KebabAdvancedMarker from "@/components/KebabAdvancedMarker";
 import KebabMap from "@/components/KebabMap";
+import MapPageClient from "@/app/map/MapPageClient";
 
 const mockMapListeners = new Map<string, Array<() => void>>();
 const mockMapSetCenter = vi.fn();
@@ -606,9 +607,21 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     expect(localStorage.getItem(MAPS_CONSENT_KEY)).toBeNull();
   });
 
-  it("unlocks interactive map immediately on load with cached pins while live fetch completes in background", async () => {
-    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
-    await upsertMapCacheEntries([{ place_id: "cached_pin_1", latitude: 45.465, longitude: 9.191 }]);
+  it("keeps blocking loading screen visible until GPS fix and initial /api/shops complete", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("granted"));
+
+    let watchCb: ((pos: GeolocationPosition) => void) | null = null;
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: vi.fn(),
+        watchPosition: vi.fn((cb: (pos: GeolocationPosition) => void) => {
+          watchCb = cb;
+          return 1;
+        }),
+        clearWatch: vi.fn(),
+      },
+      configurable: true,
+    });
 
     const markerPositions: Array<{ lat: number; lng: number }> = [];
     (window as unknown as { google: unknown }).google = {
@@ -617,8 +630,9 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
         event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
         marker: {
           AdvancedMarkerElement: class {
-            constructor(opts: { position: { lat: number; lng: number } }) {
+            constructor(opts: { position: { lat: number; lng: number }; content?: HTMLElement }) {
               markerPositions.push(opts.position);
+              if (opts.content) document.body.appendChild(opts.content);
             }
             addEventListener() {}
             removeEventListener() {}
@@ -644,18 +658,34 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
+    });
+
+    // Stage 1: awaiting GPS fix -> overlay visible & blocking, zero fetch yet
+    const mapContainer = container.querySelector("[data-map-container]") as HTMLElement;
+    expect(mapContainer).not.toBeNull();
+    expect(mapContainer.className).toContain("pointer-events-none");
+    expect(mapContainer).toHaveAttribute("aria-hidden", "true");
+    const loadingStatus = screen.getByRole("status", { name: "Ricerca locali in corso..." });
+    expect(loadingStatus).toHaveAttribute("aria-busy", "true");
+    expect(loadingStatus.className).toContain("opacity-100");
+    expect(screen.getByText("Rilevamento posizione GPS...")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Stage 2: GPS fix arrives, initial /api/shops is now in flight -> overlay STILL visible
+    await act(async () => {
+      watchCb?.({ coords: { latitude: 45.4642, longitude: 9.19 } } as GeolocationPosition);
       vi.advanceTimersByTime(300);
+      await Promise.resolve();
       await Promise.resolve();
     });
 
-    const mapContainer = container.querySelector("[data-map-container]") as HTMLElement;
-    expect(mapContainer).not.toBeNull();
-    expect(mapContainer.className).not.toContain("pointer-events-none");
-    expect(mapContainer).not.toHaveAttribute("aria-hidden", "true");
-    expect(screen.queryByText("Ricerca locali in corso...")).not.toBeInTheDocument();
-    expect(screen.getByText("Ricerca kebab in zona...")).toBeInTheDocument();
-    expect(markerPositions.some((p) => p.lat === 45.465 && p.lng === 9.191)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mapContainer.className).toContain("pointer-events-none");
+    expect(mapContainer).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("status", { name: "Ricerca locali in corso..." })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Caricamento locali nella tua zona...")).toBeInTheDocument();
 
+    // Stage 3: /api/shops resolves -> overlay fades out and pins are ready
     await act(async () => {
       resolveFetch({
         ok: true,
@@ -671,8 +701,109 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
       await Promise.resolve();
     });
 
-    expect(screen.queryByText("Ricerca kebab in zona...")).not.toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(350);
+      await Promise.resolve();
+    });
+
+    expect(mapContainer.className).not.toContain("pointer-events-none");
+    expect(mapContainer).not.toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("status", { name: "Ricerca locali in corso..." })).not.toBeInTheDocument();
     expect(markerPositions.some((p) => p.lat === 45.467 && p.lng === 9.193)).toBe(true);
+  });
+
+  it("NEVER refetches /api/shops on zoom-in inside a saturated cached region and enforces MIN_MAP_ZOOM on zoom-out", async () => {
+    localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
+    (window as unknown as { google: unknown }).google = {
+      maps: {
+        Map: function MockMap() {},
+        event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
+      },
+    };
+
+    const twentyShops = Array.from({ length: 20 }, (_, i) => ({
+      place_id: `sat_${i}`,
+      name: null,
+      latitude: 45.464 + i * 0.0005,
+      longitude: 9.19 + i * 0.0005,
+      data_source: "google" as const,
+    }));
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        shops: twentyShops,
+        source: "google",
+        saturated: true,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ToastProvider>
+        <KebabMap />
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+      await Promise.resolve();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Zoom in from 15 -> 16 -> 18 inside the loaded wide region: zero new fetches
+    for (const z of [16, 18]) {
+      mockCurrentZoom = z;
+      await act(async () => {
+        mockOnIdleProp?.();
+        vi.advanceTimersByTime(800);
+        await Promise.resolve();
+      });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Zoom out below MIN_MAP_ZOOM (12 < 13) snaps back to 13
+    mockCurrentZoom = 12;
+    await act(async () => {
+      mockOnIdleProp?.();
+      vi.advanceTimersByTime(100);
+    });
+    expect(mockMapSetZoom).toHaveBeenCalledWith(13);
+  });
+
+  it("locks browser page zoom on /map in MapPageClient while leaving .gm-style touch/wheel gestures intact", () => {
+    const { unmount } = render(<MapPageClient />);
+    expect(document.documentElement.classList.contains("route-locked")).toBe(true);
+
+    const gestureEvt = new Event("gesturestart", { cancelable: true });
+    document.dispatchEvent(gestureEvt);
+    expect(gestureEvt.defaultPrevented).toBe(true);
+
+    const outsideTouch = new Event("touchmove", { cancelable: true, bubbles: true });
+    Object.defineProperty(outsideTouch, "touches", { value: [{}, {}] });
+    document.body.dispatchEvent(outsideTouch);
+    expect(outsideTouch.defaultPrevented).toBe(true);
+
+    const gmContainer = document.createElement("div");
+    gmContainer.className = "gm-style";
+    document.body.appendChild(gmContainer);
+    const gmTouch = new Event("touchmove", { cancelable: true, bubbles: true });
+    Object.defineProperty(gmTouch, "touches", { value: [{}, {}] });
+    gmContainer.dispatchEvent(gmTouch);
+    expect(gmTouch.defaultPrevented).toBe(false);
+
+    const outsideWheel = new WheelEvent("wheel", { cancelable: true, bubbles: true, ctrlKey: true });
+    document.body.dispatchEvent(outsideWheel);
+    expect(outsideWheel.defaultPrevented).toBe(true);
+
+    const gmWheel = new WheelEvent("wheel", { cancelable: true, bubbles: true, ctrlKey: true });
+    gmContainer.dispatchEvent(gmWheel);
+    expect(gmWheel.defaultPrevented).toBe(false);
+
+    gmContainer.remove();
+    unmount();
+    expect(document.documentElement.classList.contains("route-locked")).toBe(false);
   });
 
   it("loads /api/shops ONCE at GPS coordinates when initial GPS fix arrives via setCenter without onIdle firing", async () => {
@@ -1093,7 +1224,7 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/shops?"))).toBe(true);
   });
 
-  it("preserves Diary label when /api/shops returns null name and adapts pin density from compact (z14) to normal (z16)", async () => {
+  it("preserves Diary label when /api/shops returns null name and keeps fixed pin size across zoom changes", async () => {
     localStorage.setItem(GPS_CONSENT_KEY, serializeConsentChoice("denied"));
     await upsertDiaryEntry({
       place_id: "ChIJ_diary_kebab_1",
@@ -1168,10 +1299,10 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
 
     const pinEl = screen.getByRole("button", { name: "Locale visitato nel diario: Sultan Kebab" });
     expect(pinEl).toHaveAttribute("data-pin-status", "visited");
-    expect(pinEl).toHaveAttribute("data-pin-density", "compact");
-    expect(pinEl).toHaveAttribute("data-pin-size", "36");
+    expect(pinEl).not.toHaveAttribute("data-pin-density");
+    expect(pinEl).toHaveAttribute("data-pin-size", "52");
 
-    // Zoom in to 16 -> onIdle updates density to normal
+    // Zoom in from 14 to 16 -> pin size remains fixed (no real-time zoom resizing)
     mockCurrentZoom = 16;
     await act(async () => {
       mockOnIdleProp?.();
@@ -1179,8 +1310,8 @@ describe("Map anti-loop, marker hydration, scrollable consent popups & revocatio
       await Promise.resolve();
     });
 
-    expect(pinEl).toHaveAttribute("data-pin-density", "normal");
-    expect(pinEl).toHaveAttribute("data-pin-size", "42");
+    expect(pinEl).not.toHaveAttribute("data-pin-density");
+    expect(pinEl).toHaveAttribute("data-pin-size", "52");
 
     // Clicking the marker opens ShopInfoCard with preserved Diary label AND Google attribution
     await act(async () => {
